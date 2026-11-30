@@ -67,3 +67,19 @@ test('the build publishes a page for every public route', () => {
   });
   expect(scripts.postbuild).not.toMatch(/reports/);
 });
+
+describe('search engines are sent to pages that exist', () => {
+  const PAGES = ['', '/menu', '/order', '/offers', '/stores', '/stores/barrackpore', '/stores/new-town', '/story', '/events', '/boba-catcher'];
+  const pathOf = (url) => new URL(url).pathname.replace(/\/$/, '');
+
+  test('the sitemap lists every public page and nothing that has moved', () => {
+    const sitemap = fs.readFileSync(path.join(PUBLIC, 'sitemap.xml'), 'utf8');
+    const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => pathOf(match[1]));
+    expect([...listed].sort()).toEqual([...PAGES].sort());
+  });
+
+  test('the breadcrumbs point at public pages', () => {
+    const { itemListElement } = blocks.find((block) => block['@type'] === 'BreadcrumbList');
+    itemListElement.forEach(({ item }) => expect(PAGES).toContain(pathOf(item)));
+  });
+});

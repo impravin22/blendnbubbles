@@ -14,7 +14,7 @@ function Moments() {
             <h3>{title}</h3>
             <p>{text}</p>
             {link ? (
-              <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${title} on Instagram`}>
+              <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Watch on Instagram: ${title}`}>
                 Watch on Instagram<Icon name="arrow-right" />
               </a>
             ) : null}

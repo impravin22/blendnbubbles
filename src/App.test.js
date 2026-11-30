@@ -36,9 +36,12 @@ test.each([
 });
 
 test.each([['/visit', '/stores/barrackpore'], ['/new-town', '/stores/new-town'], ['/#contact', '/stores/barrackpore']])('%s now leads to %s', async (from, to) => {
+  const before = window.history.length;
   visit(from);
   await screen.findByRole('navigation', { name: 'Choose a store' });
   expect(window.location.pathname).toBe(to);
+  // The old address is replaced, not left behind for Back to land on again.
+  expect(window.history.length).toBe(before + 1);
 });
 
 // The headline behaviour of the season close: /play/football serves the Hall of
@@ -82,9 +85,11 @@ describe('partner order routes', () => {
   });
 
   test('the first nail-studio QR, /nail, lands on the Oh Nails page', async () => {
+    const before = window.history.length;
     visit('/nail');
     expect(await screen.findByText(/^Oh Nails clients get 15% off.*BNB-OH-NAIL/)).toBeInTheDocument();
     expect(window.location.pathname).toBe('/p/oh-nails');
+    expect(window.history.length).toBe(before + 1);
   });
 
   test('an unknown partner link points people to the menu instead of a blank page', async () => {

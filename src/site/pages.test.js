@@ -86,7 +86,8 @@ test('Events shows what the shop has run, with its own posts', () => {
   MOMENTS.forEach(({ title, when, text, link }) => {
     const tile = screen.getByRole('heading', { level: 3, name: title }).closest('li'); // eslint-disable-line testing-library/no-node-access
     expect(tile).toHaveTextContent(`${when ?? ''}${title}${text}`);
-    expect(within(tile).queryAllByRole('link').map((post) => post.getAttribute('href'))).toEqual(link ? [link] : []);
+    const posts = within(tile).queryAllByRole('link', { name: `Watch on Instagram: ${title}` });
+    expect(posts.map((post) => post.getAttribute('href'))).toEqual(link ? [link] : []);
   });
   MOMENTS.filter(({ link }) => link).forEach(({ link }) => expect(link).toMatch(/^https:\/\/www\.instagram\.com\/blendnbubbles\/reel\/[\w-]+\/$/));
 });

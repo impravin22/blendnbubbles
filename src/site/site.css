@@ -320,7 +320,7 @@ main:focus { outline: 0; }
 .poster .seg { position: absolute; right: var(--s-4); bottom: var(--s-4); background: var(--paper); border-color: transparent; }
 .where { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-5); margin-top: var(--s-6); padding: var(--s-5) var(--s-6); background: var(--paper-2); border-radius: var(--r); }
 .arch { display: grid; align-content: end; justify-items: center; gap: var(--s-4); padding: var(--s-9) var(--s-6) var(--s-8); background: var(--arch); color: var(--neon); border-radius: 999px 999px var(--r) var(--r); text-align: center; }
-.mascot { display: block; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--r); -webkit-tap-highlight-color: transparent; }
+.mascot { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--r); -webkit-tap-highlight-color: transparent; }
 .mascot svg { width: 100%; height: auto; fill: currentColor; overflow: visible; }
 .neon { width: 100%; max-width: 250px; filter: drop-shadow(0 0 4px var(--neon-near)) drop-shadow(0 0 16px var(--neon-far)); }
 .neon .m-fill { fill: none; }
