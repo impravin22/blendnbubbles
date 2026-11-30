@@ -35,7 +35,7 @@ function Hero({ replay }) {
   const logo = useRef(null);
   const old = useRef(null);
   const { play } = useLogoReveal({ hero, canvas, logo, old });
-  const { status } = useOpenStatus();
+  const status = useOpenStatus();
 
   useEffect(() => {
     if (hasPlayed && !replay) return;

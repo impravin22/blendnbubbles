@@ -338,12 +338,6 @@ figcaption { color: var(--ink-2); }
 
 /* Visit */
 .shops { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
-.week { display: grid; gap: var(--s-1); margin-top: var(--s-3); width: 100%; }
-.day { display: grid; grid-template-columns: 96px minmax(0, 1fr) 132px; gap: var(--s-4); align-items: center; min-height: 36px; padding-inline: var(--s-3); border-radius: var(--r-in); }
-.day.today { background: var(--paper-2); font-weight: 600; }
-.track { position: relative; height: 8px; border-radius: var(--pill); background: var(--rule); }
-.track i { position: absolute; inset: 0 0 0 var(--from); border-radius: var(--pill); background: var(--accent); }
-.day span:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .soon { overflow: hidden; border-radius: var(--r); background: var(--band); color: var(--band-ink); }
 .soon .stackd { padding: var(--s-6); }
 .soon :focus-visible, .foot :focus-visible { outline-color: var(--band-focus); }
@@ -442,7 +436,6 @@ figcaption { color: var(--ink-2); }
   .poster { border-radius: 0; overflow: visible; }
   .poster .front { border-radius: var(--r); }
   .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .day { grid-template-columns: 84px minmax(0, 1fr) 108px; gap: var(--s-2); padding-inline: var(--s-2); font-size: var(--t-sm); }
   .lines li { grid-template-columns: 56px minmax(0, 1fr); }
   .lines img { width: 56px; height: 56px; }
   .lines .steps { grid-column: 1 / -1; }

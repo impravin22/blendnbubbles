@@ -38,14 +38,13 @@ test('Home hides the replay for visitors who asked for less motion', () => {
   jest.restoreAllMocks();
 });
 
-test('Visit gives the address, phone and hours, with today marked', () => {
+test('Visit gives the address, phone and the hours, the same every day', () => {
   jest.useFakeTimers('modern').setSystemTime(new Date('2026-11-30T10:00:00Z'));
   renderRoute('/visit');
   expect(screen.getByText(SHOP_ADDRESS)).toBeInTheDocument();
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href') === PHONE_HREF)).toBe(true);
-  expect(screen.getAllByText('12 noon to 10 pm')).toHaveLength(6);
-  const today = screen.getAllByRole('listitem').filter((item) => item.getAttribute('aria-current') === 'date');
-  expect(today.map((item) => item.textContent)).toEqual(['Monday4 pm to 10 pm']);
+  expect(screen.getByText('Every day, 12 noon to 10 pm')).toBeInTheDocument();
+  expect(screen.getByText('Open now, until 10 pm')).toBeInTheDocument();
 });
 
 test('New Town gives the address and no opening date', () => {
