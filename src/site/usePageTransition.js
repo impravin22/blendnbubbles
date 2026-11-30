@@ -1,32 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { prefersStill } from './media';
+import { remember, store } from './scrollMemory';
 
-const SCROLL_KEY = 'bnb-scroll';
 const HEADER_HEIGHT = 64;
 
-function readPositions() {
-  try {
-    return JSON.parse(window.sessionStorage.getItem(SCROLL_KEY)) ?? {};
-  } catch {
-    return {}; // Storage blocked or unreadable: pages open at their top.
-  }
-}
-
-function savePosition(key) {
-  try {
-    window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ ...readPositions(), [key]: window.scrollY }));
-  } catch {
-    // Storage blocked: Back opens the page at its top.
-  }
-}
-
-/** Where the visitor left a history entry, or the top. */
-export function positionOf(key) {
-  const saved = readPositions()[key];
-  return Number.isFinite(saved) ? saved : 0;
-}
+// Until then the old page is still what the visitor sees.
+const NEW_PAGE_SEEN_MS = 260;
 
 /** The entry's place in the tab's history, which React Router keeps in its state. */
 const historyIndex = () => window.history.state?.idx ?? 0;
@@ -52,6 +33,31 @@ export function nameShared(allowed = null) {
   return given;
 }
 
+/** Whether a click made during a transition can be passed on to what lies under it. */
+function canPassOn(event, startedAt) {
+  const isPlain = event.button === 0 && event.detail < 2 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+  // The header never moves; the rest is the new page once that can be seen.
+  return isPlain && (event.clientY < HEADER_HEIGHT || performance.now() - startedAt > NEW_PAGE_SEEN_MS);
+}
+
+/** Keeps the scroll position of whichever entry is on screen. */
+function useScrollMemory(shownKey) {
+  useLayoutEffect(() => {
+    const before = window.history.scrollRestoration;
+    // The page is put back to its place by SiteLayout, once it is on screen.
+    window.history.scrollRestoration = 'manual';
+    const note = () => remember(shownKey.current, window.scrollY);
+    window.addEventListener('scroll', note, { passive: true });
+    window.addEventListener('pagehide', store);
+    return () => {
+      window.history.scrollRestoration = before;
+      window.removeEventListener('scroll', note);
+      window.removeEventListener('pagehide', store);
+      store();
+    };
+  }, [shownKey]);
+}
+
 /**
  * Moves from page to page: the old page slides away as the new one slides in,
  * in the direction of travel, while the header stays put and shared pictures
@@ -66,35 +72,40 @@ function usePageTransition() {
   const arrivedBy = useNavigationType();
   const [shown, setShown] = useState({ location, arrivedBy });
   const latest = useRef(location);
+  const shownKey = useRef(location.key);
   const index = useRef(historyIndex());
+  const browserAnimates = useRef(false);
+  useScrollMemory(shownKey);
 
-  // The page is put back to its place by SiteLayout, once it is on screen.
-  useEffect(() => {
-    const before = window.history.scrollRestoration;
-    window.history.scrollRestoration = 'manual';
-    const keep = () => savePosition(latest.current.key);
-    window.addEventListener('pagehide', keep);
-    return () => {
-      window.history.scrollRestoration = before;
-      window.removeEventListener('pagehide', keep);
-    };
+  // A swipe back is already drawn by the browser; drawing it again would show it twice.
+  useLayoutEffect(() => {
+    const note = (event) => { browserAnimates.current = Boolean(event.hasUAVisualTransition); };
+    window.addEventListener('popstate', note, true);
+    return () => window.removeEventListener('popstate', note, true);
   }, []);
 
   useLayoutEffect(() => {
     if (location === latest.current) return;
-    savePosition(latest.current.key);
-    const root = document.documentElement;
+    // Only the entry on screen has a position; one that was overtaken does not.
+    remember(shownKey.current, window.scrollY);
     const isBack = arrivedBy === 'POP' && historyIndex() < index.current;
-    index.current = historyIndex();
+    const isDrawn = arrivedBy === 'POP' && browserAnimates.current;
     const isSamePage = location.pathname === latest.current.pathname;
+    index.current = historyIndex();
     latest.current = location;
     // A newer move may overtake this one while it is prepared; only the latest is shown.
-    const show = () => { if (latest.current === location) setShown({ location, arrivedBy }); };
+    const show = () => {
+      if (latest.current !== location) return;
+      shownKey.current = location.key;
+      setShown({ location, arrivedBy });
+    };
 
-    if (isSamePage || arrivedBy === 'REPLACE' || !document.startViewTransition || prefersStill()) {
+    if (isSamePage || isDrawn || arrivedBy === 'REPLACE' || !document.startViewTransition || prefersStill()) {
       show();
       return;
     }
+    const root = document.documentElement;
+    const startedAt = performance.now();
     root.dataset.travel = isBack ? 'back' : 'forward';
     const shared = nameShared();
     const transition = document.startViewTransition(() => {
@@ -102,11 +113,14 @@ function usePageTransition() {
       nameShared(shared);
     });
     // The browser lets nothing be clicked while it draws a transition. A click
-    // then means the visitor is ahead of it: finish at once and pass the click on.
+    // then means the visitor is ahead of it: finish at once and pass it on.
     const passOn = (event) => {
       if (event.target !== root) return;
+      const { clientX, clientY } = event;
+      const isWanted = canPassOn(event, startedAt);
       transition.skipTransition();
-      transition.finished.then(() => document.elementFromPoint(event.clientX, event.clientY)?.click?.());
+      if (!isWanted) return;
+      transition.finished.then(() => document.elementFromPoint(clientX, clientY)?.click?.(), () => undefined);
     };
     root.addEventListener('click', passOn);
     const tidy = () => {

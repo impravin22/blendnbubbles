@@ -8,7 +8,7 @@ import { FACEBOOK_URL, FSSAI_LICENCE, INSTAGRAM_URL } from '../config';
 import { useTheme } from '../ThemeContext';
 import Icon from './Icon';
 import { Mark, Word } from './Logo';
-import { positionOf } from './usePageTransition';
+import { positionOf } from './scrollMemory';
 import { warmImages } from './warmImages';
 
 export const NAV_LINKS = Object.freeze([
@@ -91,8 +91,8 @@ function Footer() {
           <li><a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Facebook</a></li>
         </ul>
         <small>
-          © 2025 to 2026 Blend N Bubbles. FSSAI {FSSAI_LICENCE}. Shop and cup pictures are design renders; drink photos
-          show the previous cup.
+          © 2025 to 2026 Blend N Bubbles. FSSAI {FSSAI_LICENCE}. New Town and cup pictures are design renders; drink
+          photos show the previous cup.
         </small>
       </div>
     </footer>

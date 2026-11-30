@@ -9,6 +9,13 @@ import ShopFront from './ShopFront';
 import useOpenStatus from './useOpenStatus';
 import usePageMeta from './usePageMeta';
 
+// The shop's own photos, from its Google Maps listing.
+const SNAPS = Object.freeze([
+  { file: 'barrackpore-counter', alt: 'The Barrackpore counter lit up at night, with the Boba tea neon on the wall', width: 1600, height: 1200 },
+  { file: 'barrackpore-neon', alt: 'The Boba tea neon sign inside the shop', width: 800, height: 600 },
+  { file: 'barrackpore-hot-cup', alt: 'A hot cup held up at the counter', width: 800, height: 600 },
+]);
+
 function Visit() {
   const status = useOpenStatus();
   usePageMeta({
@@ -22,6 +29,11 @@ function Visit() {
         <div className="top"><h1 tabIndex={-1}>Come by for a cup</h1><p className="lead">{status}</p></div>
         <div className="shops">
           <div className="stackd">
+            <div className="snaps">
+              {SNAPS.map(({ file, alt, width, height }) => (
+                <img key={file} src={`/site/${file}.webp`} alt={alt} width={width} height={height} />
+              ))}
+            </div>
             <h2>Barrackpore</h2>
             <div className="facts">
               <p className="fact"><Icon name="clock" /><span>Every day, {HOURS_LABEL}</span></p>

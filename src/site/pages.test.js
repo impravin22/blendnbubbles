@@ -1,4 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import fs from 'fs';
+import path from 'path';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NEW_TOWN_ADDRESS, PHONE_HREF, SHOP_ADDRESS } from '../config';
 import { ORDER_APPS } from '../offersData';
 import Icon from './Icon';
@@ -55,12 +58,53 @@ test('New Town gives the address, no opening date and no paint colours', () => {
 });
 
 test('the mascot is on Home and New Town, once each', () => {
-  const mascot = () => screen.getAllByRole('img', { name: /mascot, a smiling fruit/ });
+  const mascot = () => screen.getAllByRole('button', { name: /mascot, a smiling fruit/ });
   const { unmount } = renderRoute('/');
   expect(mascot()).toHaveLength(1);
   unmount();
   renderRoute('/new-town');
   expect(mascot()).toHaveLength(1);
+});
+
+test('the mascot keeps moving until it is pressed, and again after', () => {
+  renderRoute('/');
+  const mascot = screen.getByRole('button', { name: /mascot.*Pause it$/ });
+  expect(mascot).toHaveClass('lively');
+  expect(mascot).not.toHaveAttribute('data-still');
+  userEvent.click(mascot);
+  expect(mascot).toHaveAttribute('data-still');
+  expect(mascot).toHaveAccessibleName(/Let it move$/);
+  userEvent.click(mascot);
+  expect(mascot).not.toHaveAttribute('data-still');
+});
+
+test('the mascot rests while it is off the screen', () => {
+  let report;
+  const real = window.IntersectionObserver;
+  window.IntersectionObserver = class { constructor(callback) { report = callback; } observe() {} disconnect() {} };
+  renderRoute('/');
+  act(() => report([{ isIntersecting: false }]));
+  expect(screen.getByRole('button', { name: /mascot/ })).toHaveAttribute('data-still');
+  act(() => report([{ isIntersecting: true }]));
+  expect(screen.getByRole('button', { name: /mascot/ })).not.toHaveAttribute('data-still');
+  window.IntersectionObserver = real;
+});
+
+test('for visitors who asked for less motion the mascot is a still picture', () => {
+  jest.spyOn(window, 'matchMedia').mockImplementation((media) => ({
+    matches: media.includes('reduce'), addEventListener: () => {}, removeEventListener: () => {},
+  }));
+  renderRoute('/');
+  expect(screen.getByRole('img', { name: /mascot/ })).not.toHaveClass('lively');
+  expect(screen.queryByRole('button', { name: /mascot/ })).not.toBeInTheDocument();
+  jest.restoreAllMocks();
+});
+
+test('Visit shows three photos of the Barrackpore shop, all in the build', () => {
+  renderRoute('/visit');
+  const photos = screen.getAllByRole('img').map((image) => image.getAttribute('src')).filter((source) => /barrackpore/.test(source ?? ''));
+  expect(photos).toHaveLength(3);
+  photos.forEach((source) => expect(fs.existsSync(path.join(__dirname, '..', '..', 'public', source))).toBe(true));
 });
 
 test('Boba Catcher starts without a canvas and explains the keys', () => {

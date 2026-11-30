@@ -41,7 +41,7 @@ function NewTown() {
               ))}
             </fieldset>
           </div>
-          <div className="arch"><Mascot className="neon" isLively /><p>Every Bubble Tells A Story</p></div>
+          <div className="arch"><Mascot className="neon" /><p>Every Bubble Tells A Story</p></div>
         </div>
         <div className="where">
           <div className="facts">

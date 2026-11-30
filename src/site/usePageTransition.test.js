@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from '../ThemeContext';
 import SiteRoutes from './SiteRoutes';
-import { nameShared, positionOf } from './usePageTransition';
+import { positionOf, remember, reread, store } from './scrollMemory';
+import { nameShared } from './usePageTransition';
 import { canFetchAhead, warmImages } from './warmImages';
 
 const show = (path) => {
@@ -39,6 +40,7 @@ function fakeTransitions() {
 let scrollTo;
 beforeEach(() => {
   window.sessionStorage.clear();
+  reread();
   scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation((_left, top) => { window.scrollY = top; });
   window.scrollY = 0;
 });
@@ -106,6 +108,43 @@ describe('moving between pages', () => {
     delete document.elementFromPoint;
   });
 
+  test.each([
+    ['with a modifier key', { metaKey: true }, 0],
+    ['with another button', { button: 1 }, 0],
+    ['as the second of a double click', { detail: 2 }, 0],
+    ['on the page before the new one can be seen', { clientY: 400 }, 0],
+    ['on the page once the new one can be seen', { clientY: 400 }, 1000],
+  ])('a click %s', async (_label, init, laterBy) => {
+    const started = fakeTransitions();
+    const target = document.createElement('button');
+    target.click = jest.fn();
+    document.elementFromPoint = jest.fn(() => target);
+    show('/menu');
+    const clock = jest.spyOn(performance, 'now').mockReturnValue(5000);
+    go('Story');
+    clock.mockReturnValue(5000 + laterBy);
+    act(() => started[0].run());
+    await act(async () => { document.documentElement.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 6, bubbles: true, ...init })); });
+    expect(started[0].skipTransition).toHaveBeenCalledTimes(1);
+    expect(target.click).toHaveBeenCalledTimes(laterBy ? 1 : 0);
+    delete document.elementFromPoint;
+  });
+
+  test('a swipe back the browser already draws is not drawn again', async () => {
+    const started = fakeTransitions();
+    show('/menu');
+    go('Story');
+    act(() => started[0].run());
+    await act(async () => started[0].finish());
+    const popstate = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+    const real = PopStateEvent.prototype;
+    Object.defineProperty(real, 'hasUAVisualTransition', { value: true, configurable: true });
+    await act(async () => { window.history.back(); await popstate; });
+    delete real.hasUAVisualTransition;
+    expect(started).toHaveLength(1);
+    expect(heading()).toBe('Menu');
+  });
+
   test('visitors who asked for less motion get no movement', () => {
     fakeTransitions();
     jest.spyOn(window, 'matchMedia').mockImplementation((media) => ({
@@ -126,6 +165,8 @@ describe('moving between pages', () => {
 });
 
 describe('scroll', () => {
+  const scrollPageTo = (y) => { window.scrollY = y; window.dispatchEvent(new Event('scroll')); };
+
   test('a new page starts at the top, and Back returns to where the visitor was', async () => {
     show('/menu');
     window.scrollY = 840;
@@ -146,14 +187,47 @@ describe('scroll', () => {
 
   test('leaving the site remembers the place', () => {
     show('/menu');
-    window.scrollY = 120;
+    scrollPageTo(120);
     window.dispatchEvent(new Event('pagehide'));
-    expect(Object.values(JSON.parse(window.sessionStorage.getItem('bnb-scroll')))).toEqual([120]);
+    reread();
+    expect(positionOf('first')).toBe(120);
   });
 
-  test.each([['not json'], ['null'], ['{"k":"9"}']])('a stored value of %s opens the page at its top', (stored) => {
+  test.each([['not json'], ['null'], ['{"k":9}'], ['[["k","9"]]']])('a stored value of %s opens the page at its top', (stored) => {
     window.sessionStorage.setItem('bnb-scroll', stored);
+    reread();
     expect(positionOf('k')).toBe(0);
+  });
+
+  test('leaving for the other half of the site remembers the place too', () => {
+    const { unmount } = show('/menu');
+    scrollPageTo(333);
+    unmount();
+    reread();
+    expect(positionOf('first')).toBe(333);
+  });
+
+  test('an entry passed over quickly keeps the place it was left at', async () => {
+    const started = fakeTransitions();
+    show('/menu');
+    scrollPageTo(100);
+    go('Story');
+    act(() => started[0].run());
+    const storyKey = window.history.state.key;
+    scrollPageTo(555);
+    go('Visit');
+    act(() => started[1].run());
+    scrollPageTo(900);
+    await goBack(); // To Story, which is never shown before the next move.
+    await goBack();
+    expect(positionOf(storyKey)).toBe(555);
+  });
+
+  test('keeps the newest hundred entries', () => {
+    for (let i = 0; i < 150; i += 1) remember(`k${i}`, i + 1);
+    store();
+    reread();
+    expect([positionOf('k49'), positionOf('k50'), positionOf('k149')]).toEqual([0, 51, 150]);
   });
 
   test('works when storage is blocked', () => {

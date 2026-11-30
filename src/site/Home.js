@@ -72,7 +72,7 @@ function Hero({ replay }) {
           )}
         </div>
       </div>
-      <Mascot className="perch" isLively />
+      <Mascot className="perch" />
     </div>
   );
 }
