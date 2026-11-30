@@ -100,6 +100,6 @@ test.each([
   expect(appLink(ORDER_APPS.find((app) => app.id === id), userAgent)).toBe(expected);
 });
 
-test.each([['2026-11-30', '30 November 2026'], ['2026-09-21', '21 September 2026'], ['2026-01-01', '1 January 2026']])(
+test.each([['2026-11-30', '30 November 2026'], ['2026-09-21', '21 September 2026'], ['2026-01-01', '1 January 2026'], ['', ''], ['soon', 'soon']])(
   'writes %s as %s', (iso, expected) => expect(longDate(iso)).toBe(expected),
 );
