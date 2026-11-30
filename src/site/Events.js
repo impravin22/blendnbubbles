@@ -3,6 +3,7 @@ import { CATERING_PACKAGES, CATERING_STEPS, CUP_SIZE_ML } from '../cateringData'
 import { EVENTS_EMAIL, PHONE_DISPLAY, PHONE_HREF } from '../config';
 import { BOOKING_OPTIONS, PACKAGES, TRUST_MARKERS } from '../corporateData';
 import { isEventsEnabled, submitEventRequest } from '../eventsClient';
+import { longDate } from '../longDate';
 import Icon from './Icon';
 import { EMPTY_FORM, EVENT_TYPES, GUEST_BANDS, localTodayIso, validateEventForm } from './eventForm';
 import { scrollTo } from './media';
@@ -54,7 +55,7 @@ function Field({ id, label, error, wide = false, children }) {
     <div className={wide ? 'field wide' : 'field'}>
       <label htmlFor={id}>{label}</label>
       {children}
-      <span className="err" id={`${id}-error`} role={error ? 'alert' : undefined}>{error}</span>
+      <span className="err" id={`${id}-error`} role="alert">{error}</span>
     </div>
   );
 }
@@ -92,6 +93,7 @@ function RequestForm({ asksForOrganisation }) {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
     const found = validateEventForm(form);
     setErrors(found);
     const firstBad = Object.keys(found)[0];
@@ -106,7 +108,8 @@ function RequestForm({ asksForOrganisation }) {
       return;
     }
     setStatus('submitting');
-    const result = await submitEventRequest(form);
+    // An organisation typed before switching back to a celebration is not sent.
+    const result = await submitEventRequest(asksForOrganisation ? form : { ...form, org: '' });
     setStatus(OUTCOMES[result.status] ?? 'error');
   };
 
@@ -115,7 +118,6 @@ function RequestForm({ asksForOrganisation }) {
     name: key,
     value: form[key],
     onChange: setField(key),
-    disabled: submitting,
     'aria-invalid': errors[key] ? 'true' : undefined,
     'aria-describedby': `ev-${key}-error`,
   });
@@ -124,7 +126,7 @@ function RequestForm({ asksForOrganisation }) {
     return (
       <div className="stackd" role="status">
         <h3 ref={done} tabIndex={-1}>Request received</h3>
-        <p>Thanks, {form.name.trim().split(/\s+/)[0]}. We have your request for {form.eventDate} and will reply within 24 hours with a menu and a quote.</p>
+        <p>Thanks, {form.name.trim().split(/\s+/)[0]}. We have your request for {longDate(form.eventDate)} and will reply within 24 hours with a menu and a quote.</p>
       </div>
     );
   }
@@ -154,10 +156,10 @@ function RequestForm({ asksForOrganisation }) {
       {/* Honeypot: people never see it, bots fill it. */}
       <div className="trap" aria-hidden="true">
         <label htmlFor="ev-hp">Leave this field empty</label>
-        <input id="ev-hp" type="text" name="website" tabIndex={-1} autoComplete="off" value={form.hp} onChange={setField('hp')} />
+        <input id="ev-hp" type="text" name="hp_field" tabIndex={-1} autoComplete="off" value={form.hp} onChange={setField('hp')} />
       </div>
       <div className="wide stackd">
-        <button className="btn btn-main" type="submit" disabled={submitting}>{submitting ? 'Sending your request' : 'Send event request'}</button>
+        <button className="btn btn-main" type="submit" aria-disabled={submitting}>{submitting ? 'Sending your request' : 'Send event request'}</button>
         <p className="sm quiet">We only use these details to reply about your event.</p>
         {FAILURES[status] ? <p className="note" role="alert">{FAILURES[status]} <DirectContact />.</p> : null}
         <span className="sr" role="status">{submitting ? 'Sending your request' : ''}</span>

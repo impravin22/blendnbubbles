@@ -45,8 +45,9 @@ export const ThemeProvider = ({ children }) => {
   useEffect(() => {
     const query = window.matchMedia(DARK_QUERY);
     const follow = (event) => setDeviceIsDark(event.matches);
-    query.addEventListener('change', follow);
-    return () => query.removeEventListener('change', follow);
+    // Safari before 14 has no addEventListener here; it keeps the theme it loaded with.
+    query.addEventListener?.('change', follow);
+    return () => query.removeEventListener?.('change', follow);
   }, []);
 
   const theme = chosen ?? (deviceIsDark ? 'dark' : 'light');

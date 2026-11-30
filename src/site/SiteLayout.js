@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import {
+  Link, NavLink, Outlet, useLocation, useNavigationType,
+} from 'react-router-dom';
 import { FACEBOOK_URL, FSSAI_LICENCE, INSTAGRAM_URL } from '../config';
 import { useTheme } from '../ThemeContext';
 import Icon from './Icon';
@@ -57,7 +59,7 @@ function Header() {
             type="button"
             aria-expanded={open}
             aria-controls="links"
-            aria-label={open ? 'Close navigation' : 'Open navigation'}
+            aria-label="Navigation"
             onClick={() => setOpen((current) => !current)}
           >
             <Icon name="menu" />
@@ -92,6 +94,7 @@ function Footer() {
 /** Header, footer and focus handling shared by every public page. */
 function SiteLayout() {
   const { pathname } = useLocation();
+  const arrivedBy = useNavigationType();
   const main = useRef(null);
   const lastPath = useRef(pathname);
 
@@ -100,9 +103,10 @@ function SiteLayout() {
   useEffect(() => {
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
-    window.scrollTo(0, 0);
+    // Back and Forward return to where the visitor was.
+    if (arrivedBy !== 'POP') window.scrollTo(0, 0);
     main.current?.querySelector('h1')?.focus({ preventScroll: true });
-  }, [pathname]);
+  }, [pathname, arrivedBy]);
 
   const skip = (event) => {
     event.preventDefault();

@@ -31,12 +31,18 @@ function makePaint(host) {
   };
 }
 
+/** Adds a rounded box to the path; Safari before 16 has no roundRect, so it gets square corners. */
+function addBox(ctx, x, y, width, height, radius) {
+  if (ctx.roundRect) ctx.roundRect(x, y, width, height, radius);
+  else ctx.rect(x, y, width, height);
+}
+
 function drawItem(ctx, paint, { x, y, kind }) {
   const { radius, freezes } = KINDS[kind];
   ctx.fillStyle = paint.kinds[kind];
   ctx.beginPath();
   if (freezes) {
-    ctx.roundRect(x - radius, y - radius, radius * 2, radius * 2, 6);
+    addBox(ctx, x - radius, y - radius, radius * 2, radius * 2, 6);
     ctx.fill();
     return;
   }
@@ -57,7 +63,7 @@ function drawCup(ctx, paint, { cupX, frozen }) {
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.roundRect(cupX - 54, height - 130, 108, 12, 6);
+  addBox(ctx, cupX - 54, height - 130, 108, 12, 6);
   ctx.fill();
   // The mark, scaled from lockup units onto the front of the cup.
   ctx.save();
@@ -74,7 +80,8 @@ function drawCup(ctx, paint, { cupX, frozen }) {
 
 /** Runs the round on a canvas and reports the score and clock to React when they change. */
 function useBobaRound(canvas) {
-  const round = useRef(posedRound());
+  const round = useRef(null);
+  round.current = round.current ?? posedRound();
   const paint = useRef(null);
   const direction = useRef(0);
   const ticket = useRef(0);
@@ -113,13 +120,16 @@ function useBobaRound(canvas) {
   const start = useCallback(() => {
     cancelAnimationFrame(ticket.current);
     round.current = newRound();
+    direction.current = 0;
     let last = performance.now();
     const tick = (now) => {
       round.current = stepRound(round.current, { seconds: (now - last) / 1000, direction: direction.current, random: Math.random });
       last = now;
       draw();
       const { score, left } = round.current;
-      setView({ phase: left > 0 ? 'playing' : 'over', score, secondsLeft: Math.ceil(left) });
+      const next = { phase: left > 0 ? 'playing' : 'over', score, secondsLeft: Math.ceil(left) };
+      // React skips the render when the same object comes back, which is most frames.
+      setView((shown) => (Object.keys(next).every((key) => next[key] === shown[key]) ? shown : next));
       if (left > 0) ticket.current = requestAnimationFrame(tick);
     };
     setView({ phase: 'playing', score: 0, secondsLeft: ROUND_SECONDS });
@@ -144,7 +154,15 @@ function useBobaRound(canvas) {
     if (ARROW_KEYS[event.key] === direction.current) direction.current = 0;
   }, []);
 
-  return { view, start, handlers: { onPointerMove: moveTo, onKeyDown: holdKey, onKeyUp: releaseKey } };
+  const letGo = useCallback(() => { direction.current = 0; }, []);
+
+  return {
+    view,
+    start,
+    handlers: {
+      onPointerDown: moveTo, onPointerMove: moveTo, onKeyDown: holdKey, onKeyUp: releaseKey, onBlur: letGo,
+    },
+  };
 }
 
 const pointsLabel = (score) => `${score} ${score === 1 ? 'point' : 'points'}`;

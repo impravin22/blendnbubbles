@@ -27,7 +27,26 @@ test('cannot send an empty order, and says why', () => {
   expect(sendLink()).not.toBeInTheDocument();
   userEvent.click(sendButton());
   expect(screen.getByRole('alert')).toHaveTextContent('Pick at least one drink');
-  expect(screen.getByRole('button', { name: 'Remove one Royal Taro Mist iced' })).toBeDisabled();
+  const remove = screen.getByRole('button', { name: 'Remove one Royal Taro Mist iced' });
+  expect(remove).toHaveAttribute('aria-disabled', 'true');
+  userEvent.click(remove);
+  expect(remove).toHaveFocus();
+  expect(screen.getByTestId('amount-to-pay')).toHaveTextContent('₹0');
+});
+
+test('the message follows the order: once a drink is in, it asks for the name', () => {
+  renderPage();
+  userEvent.click(sendButton());
+  expect(screen.getByRole('alert')).toHaveTextContent('Pick at least one drink');
+  addTaro();
+  expect(screen.getByRole('alert')).toHaveTextContent('Add your name');
+});
+
+test('stops at the most one line can hold', () => {
+  renderPage();
+  for (let i = 0; i < 25; i += 1) addTaro();
+  expect(screen.getByTestId('amount-to-pay')).toHaveTextContent('₹3043');
+  expect(screen.getByRole('button', { name: 'Add one Royal Taro Mist iced' })).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('asks for a name before sending, and moves to that field', () => {

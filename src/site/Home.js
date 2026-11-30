@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import {
+  Link, Navigate, useLocation, useNavigate,
+} from 'react-router-dom';
 import { DRINK_COUNT } from '../menuData';
 import { ORDER_APPS } from '../offersData';
 import Icon from './Icon';
@@ -126,6 +128,14 @@ function Doors() {
 
 function Home() {
   const { hash, state } = useLocation();
+  const navigate = useNavigate();
+  const replay = Boolean(state?.replay);
+
+  // Used once: without this, every return to the page through Back would replay it.
+  useEffect(() => {
+    if (replay) navigate('/', { replace: true, state: null });
+  }, [navigate, replay]);
+
   usePageMeta({
     title: 'Blend N Bubbles | Taiwanese Bubble Tea in Barrackpore, Kolkata',
     description: 'Taiwanese bubble tea in Barrackpore, Kolkata: boba milk tea, fruit tea, soda, coffee, smoothies and matcha. Order on Zomato, Swiggy or Ownly, or visit the shop on Feeder Road.',
@@ -136,7 +146,7 @@ function Home() {
   }
   return (
     <div className="page">
-      <Hero replay={Boolean(state?.replay)} />
+      <Hero replay={replay} />
       <div className="wrap"><Doors /></div>
     </div>
   );

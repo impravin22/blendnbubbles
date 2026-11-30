@@ -25,6 +25,16 @@
       }(document.documentElement));
     </script>
 
+    <!-- Colours for the moment before a page's own stylesheet arrives. -->
+    <style>
+      html { background: #fffaf7; color: #002727; overflow-x: clip; }
+      html[data-theme="dark"] { background: #011b1b; color: #fbebe3; }
+      .loading, .load-failed { padding: 32px 24px; font-family: "Open Sans", system-ui, sans-serif; }
+      .load-failed button { min-height: 44px; padding: 8px 24px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+      .load-failed button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+      .load-failed button:active { transform: translateY(1px); }
+    </style>
+
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/icon.svg" />
     <link rel="apple-touch-icon" sizes="192x192" href="%PUBLIC_URL%/logo192.png" />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PHONE_DISPLAY, PHONE_HREF, SHOP_ADDRESS_SHORT } from '../config';
-import { ORDER_APPS } from '../offersData';
+import { ORDER_APPS, appLink } from '../offersData';
 import Icon from './Icon';
 import useOpenStatus from './useOpenStatus';
 import usePageMeta from './usePageMeta';
@@ -22,11 +22,11 @@ function Order() {
         </div>
         <div className="order-grid">
           <ul className="apps">
-            {ORDER_APPS.map(({ id, name, note, action, link }, index) => (
+            {ORDER_APPS.map(({ id, name, note, action, ...app }, index) => (
               <li key={id}>
                 <img className="app" src={`/apps/${id}.webp`} alt="" width="160" height="160" />
                 <div><h2 className="name">{name}</h2><p>{note}</p></div>
-                <a className={index === 0 ? 'btn btn-main' : 'btn btn-more'} href={link} target="_blank" rel="noopener noreferrer">{action}</a>
+                <a className={index === 0 ? 'btn btn-main' : 'btn btn-more'} href={appLink({ id, ...app }, navigator.userAgent)} target="_blank" rel="noopener noreferrer">{action}</a>
               </li>
             ))}
           </ul>
