@@ -65,3 +65,6 @@ src/partnerData.json
 .playwright-mcp/
 zomato-pics/
 _shot.js
+
+# Sales reports and dashboards: kept on the owners' machines, never in this public repository.
+/reports/

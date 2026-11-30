@@ -3,20 +3,22 @@
  *
  * Business hours are duplicated across the SEO shell (public/index.html:
  * JSON-LD structured data + FAQ answers + the visible "Visit" section) and the
- * React contact section (src/App.js). These tests guard every occurrence
+ * pages (src/openingHours.js). These tests guard every occurrence
  * against accidental drift and against malformed JSON-LD, which would silently
  * break Google rich results without any visible error.
  *
  * Canonical hours: Tuesday-Sunday 12:00-22:00, Monday 16:00-22:00.
  */
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
+import {
+  CLOSING_HOUR, WEEK, hoursLabel, openStatus, openingHour,
+} from './openingHours';
 
 const INDEX_HTML = fs.readFileSync(
   path.join(__dirname, '..', 'public', 'index.html'),
   'utf8',
 );
-const APP_JS = fs.readFileSync(path.join(__dirname, 'App.js'), 'utf8');
 
 /** Extract and parse every <script type="application/ld+json"> block. */
 function parseJsonLdBlocks(html) {
@@ -101,7 +103,7 @@ describe('public/index.html JSON-LD structured data', () => {
 describe('public/index.html human-readable copy', () => {
   test('visible Hours paragraph shows the new split hours', () => {
     expect(INDEX_HTML).toContain(
-      'Tuesday to Sunday, 12:00 PM – 10:00 PM; Monday, 4:00 PM – 10:00 PM',
+      'Tuesday to Sunday, 12:00 PM to 10:00 PM; Monday, 4:00 PM to 10:00 PM',
     );
   });
 
@@ -132,13 +134,32 @@ describe('public/index.html human-readable copy', () => {
   });
 });
 
-describe('src/App.js contact section', () => {
-  test('renders the new split hours', () => {
-    expect(APP_JS).toContain('Tuesday - Sunday: 12pm - 10pm');
-    expect(APP_JS).toContain('Monday: 4pm - 10pm');
+describe('src/openingHours.js', () => {
+  // 30 November 2026 is a Monday. Times below are UTC; Kolkata is 5 h 30 min ahead.
+  test.each([
+    ['2026-11-30T10:29:00Z', 'Opens at 4 pm today'],
+    ['2026-11-30T10:30:00Z', 'Open now, until 10 pm'],
+    ['2026-11-30T16:29:00Z', 'Open now, until 10 pm'],
+    ['2026-11-30T16:30:00Z', 'Opens at 12 noon tomorrow'],
+    ['2026-12-01T06:29:00Z', 'Opens at 12 noon today'],
+    ['2026-12-01T06:30:00Z', 'Open now, until 10 pm'],
+    ['2026-12-06T16:30:00Z', 'Opens at 4 pm tomorrow'],
+    ['2026-11-30T18:30:00Z', 'Opens at 12 noon today'],
+  ])('at %s it says "%s"', (moment, expected) => {
+    expect(openStatus(new Date(moment))).toBe(expected);
   });
 
-  test('no stale "11am - 9pm" line remains', () => {
-    expect(APP_JS).not.toContain('11am - 9pm');
+  test('lists every day once, with Monday opening late', () => {
+    expect(WEEK.map(({ day }) => day).sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(hoursLabel(1)).toBe('4 pm to 10 pm');
+    WEEK.filter(({ day }) => day !== 1).forEach(({ day }) => expect(hoursLabel(day)).toBe('12 noon to 10 pm'));
+  });
+
+  test('agrees with the hours search engines are given', () => {
+    const specs = openingHoursSpecs(parseJsonLdBlocks(INDEX_HTML));
+    WEEK.forEach(({ day, name }) => {
+      const spec = specs.find(({ dayOfWeek }) => dayOfWeek.includes(name));
+      expect(spec).toMatchObject({ opens: `${openingHour(day)}:00`, closes: `${CLOSING_HOUR}:00` });
+    });
   });
 });
