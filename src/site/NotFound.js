@@ -7,6 +7,7 @@ function NotFound() {
     title: 'Page not found | Blend N Bubbles',
     description: 'This page does not exist. See the menu or find the shop.',
     path: '',
+    isIndexed: false,
   });
   return (
     <div className="page">

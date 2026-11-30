@@ -2,7 +2,7 @@
  * The drawn parts, with a stand-in for the 2D context that jsdom lacks and
  * with frames run by hand. The pixels themselves are checked in a browser.
  */
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readColour } from './useLogoReveal';
 import { renderRoute } from './testPage';
@@ -81,6 +81,30 @@ describe('Boba Catcher', () => {
     expect(drawn).toBeGreaterThan(0);
   });
 
+  test('an arrow key held while focus moves away does not carry on', () => {
+    renderRoute('/boba-catcher');
+    userEvent.click(screen.getByRole('button', { name: 'Start the round' }));
+    fireEvent.keyDown(board(), { key: 'ArrowLeft' });
+    fireEvent.blur(board());
+    act(() => runFrames(0, 19));
+    act(() => runFrames(19050, 3));
+    expect(screen.getByText(/^Round over, [1-9]\d* points$/)).toBeInTheDocument();
+  });
+
+  test('draws square corners where the browser has no rounded ones', () => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    let boxes = 0;
+    HTMLCanvasElement.prototype.getContext = function withoutRoundRect() {
+      const ctx = getContext.call(this);
+      delete ctx.roundRect;
+      ctx.rect = () => { boxes += 1; };
+      return ctx;
+    };
+    renderRoute('/boba-catcher');
+    fireEvent.pointerDown(board(), { clientX: 10 });
+    expect(boxes).toBeGreaterThan(0);
+  });
+
   test('leaving the page stops the round', () => {
     renderRoute('/boba-catcher');
     userEvent.click(screen.getByRole('button', { name: 'Start the round' }));
@@ -124,6 +148,33 @@ describe('logo reveal', () => {
     userEvent.click(screen.getByRole('link', { name: 'Watch the logo change' }));
     await settle();
     expect(frames).toHaveLength(0);
+  });
+
+  test('uses the colours of the theme it plays in, not the one before', async () => {
+    const read = jest.spyOn(window, 'getComputedStyle');
+    const colourReads = () => read.mock.calls.filter(([element]) => element.tagName === 'SPAN' && element.hidden).length;
+    renderRoute('/');
+    await settle();
+    const before = colourReads();
+    userEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
+    expect(colourReads()).toBe(before);
+    userEvent.click(screen.getByRole('button', { name: 'Replay old to new' }));
+    await settle();
+    expect(colourReads()).toBe(before + 2);
+    window.localStorage.clear();
+  });
+
+  test('a replay asked for by the story page happens once', async () => {
+    renderRoute('/story');
+    userEvent.click(screen.getByRole('link', { name: 'Watch the logo change' }));
+    await settle();
+    act(() => runFrames(1000, 7));
+    drawn = 0;
+    userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Menu' }));
+    userEvent.click(screen.getAllByRole('link', { name: 'Blend N Bubbles, home' })[0]);
+    await settle();
+    act(() => runFrames(9000, 3));
+    expect(drawn).toBe(0);
   });
 
   test('leaving mid-way stops drawing', async () => {

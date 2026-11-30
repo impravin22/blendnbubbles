@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { prefersStill } from './media';
-import { useTheme } from '../ThemeContext';
 
 // The reveal: the old roundel breaks into pearls, and the pearls settle as the
 // new mark. Pearl positions are in lockup units, whose viewBox is 1092 wide.
@@ -74,18 +73,7 @@ function pearlAt([x0, y0, , x1, y1, , wait, bend, phase], t) {
  * @returns {{play: function(): Promise<void>, stop: function(): void}}
  */
 function useLogoReveal({ hero, canvas, logo, old }) {
-  const { theme } = useTheme();
   const ticket = useRef(0);
-  const colours = useRef({ ink: [0, 0, 0], bubble: [0, 0, 0] });
-
-  useEffect(() => {
-    if (!hero.current) return;
-    colours.current = {
-      ink: readColour(hero.current, '--logo-ink'),
-      bubble: readColour(hero.current, '--logo-bubble'),
-    };
-  }, [hero, theme]);
-
   const stop = useCallback(() => {
     cancelAnimationFrame(ticket.current);
     const surface = canvas.current;
@@ -94,18 +82,22 @@ function useLogoReveal({ hero, canvas, logo, old }) {
     parts.filter(Boolean).forEach((part) => { part.style.opacity = ''; part.style.transform = ''; });
   }, [canvas, logo, old]);
 
-  const play = useCallback(async () => {
-    stop();
-    const ctx = canvas.current?.getContext('2d');
-    if (!ctx || prefersStill()) return;
-    const { pearls, oldRadius, newRadius } = await import('./pearls.json');
-    // The visitor may have left the page while the pearls loaded.
-    if (!canvas.current || !logo.current || !old.current) return;
-    await old.current.decode?.().catch(() => undefined);
-    if (!canvas.current || !logo.current || !old.current) return;
-
+  const run = useCallback(async (ctx) => {
+    const isHere = () => Boolean(canvas.current && logo.current && old.current && hero.current);
     const sym = logo.current.querySelector('.sym');
     const type = logo.current.querySelector('.type');
+    // The page rests on the new logo, so the old one takes its place while the pearls load.
+    old.current.style.opacity = 1;
+    sym.style.opacity = 0;
+    type.style.opacity = 0;
+
+    const { pearls, oldRadius, newRadius } = await import('./pearls.json');
+    if (!isHere()) return;
+    await old.current.decode?.().catch(() => undefined);
+    if (!isHere()) return;
+
+    const ink = readColour(hero.current, '--logo-ink');
+    const bubble = readColour(hero.current, '--logo-bubble');
     const shade = makeShade();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const heroBox = hero.current.getBoundingClientRect();
@@ -119,7 +111,7 @@ function useLogoReveal({ hero, canvas, logo, old }) {
     const drawPearl = (pearl, t) => {
       const { progress, x, y } = pearlAt(pearl, t);
       const from = pearl[2];
-      const to = pearl[5] ? colours.current.bubble : colours.current.ink;
+      const to = pearl[5] ? bubble : ink;
       const share = smooth(0.25, 0.8, progress);
       const radius = mix(oldRadius, newRadius, progress) * scale;
       const px = left + x * scale;
@@ -156,6 +148,18 @@ function useLogoReveal({ hero, canvas, logo, old }) {
     draw(0);
     ticket.current = requestAnimationFrame(tick);
   }, [canvas, hero, logo, old, stop]);
+
+  const play = useCallback(async () => {
+    stop();
+    const ctx = canvas.current?.getContext('2d');
+    if (!ctx || prefersStill()) return;
+    try {
+      await run(ctx);
+    } catch {
+      // The pearls did not load: leave the page on the new logo.
+      stop();
+    }
+  }, [canvas, run, stop]);
 
   useEffect(() => stop, [stop]);
 

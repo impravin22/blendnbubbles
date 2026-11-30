@@ -33,6 +33,11 @@ test('price range matches the cheapest and dearest drink', () => {
   expect(restaurant.priceRange).toBe(`₹${Math.min(...all)} - ₹${Math.max(...all)}`);
 });
 
+test('the answers give the real number of drinks and toppings', () => {
+  expect(HTML).toContain(`${DRINK_COUNT} drinks: `);
+  expect(HTML).toContain(`${TOPPINGS.length} toppings.`);
+});
+
 test('every topping is priced for visitors without scripting', () => {
   TOPPINGS.forEach(({ name, price }) => expect(HTML).toContain(`${name} ₹${price}`));
 });

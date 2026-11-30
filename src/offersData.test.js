@@ -1,6 +1,7 @@
 import {
-  BOGO_FRUIT_TEAS, COMBOS, COMBOS_CHECKED_ON, ORDER_APPS, ORDER_LINKS, PLATFORM_OFFERS, longDate,
+  BOGO_FRUIT_TEAS, COMBOS, COMBOS_CHECKED_ON, ORDER_APPS, ORDER_LINKS, PLATFORM_OFFERS, appLink,
 } from './offersData';
+import { longDate } from './longDate';
 import { MENU } from './menuData';
 
 const zomato = PLATFORM_OFFERS.find((p) => p.id === 'zomato');
@@ -56,9 +57,15 @@ describe('the Zomato line-up as read from the partner dashboard on 30 November 2
   });
 });
 
-describe('the Swiggy line-up', () => {
-  it('keeps every live coupon code the dashboard showed', () => {
-    expect(swiggy.offers.map((o) => o.code)).toEqual(['BUY1GET1', 'TRYNEW', 'SWIGGYIT', 'MISSEDYOU']);
+describe('the Swiggy line-up as read from the partner portal on 30 November 2026', () => {
+  it('runs these four codes', () => {
+    expect(swiggy.checkedOn).toBe('2026-11-30');
+    expect(swiggy.offers.map(({ code, headline, cap, terms }) => [code, headline, cap, terms])).toEqual([
+      ['BUY1GET1', 'Buy 1 Get 1', undefined, 'All seven fruit teas'],
+      ['TRYNEW', '30% off', 'up to ₹75', 'New to us, from ₹179'],
+      ['SWIGGYIT', '15% off', 'up to ₹45', 'Ordering again, from ₹179'],
+      ['MISSEDYOU', '15% off', 'up to ₹45', 'Been a while, from ₹179'],
+    ]);
   });
 
   it('carries TRYNEW at 30% capped at ₹75, cut from 50% on 16 September', () => {
@@ -83,6 +90,14 @@ describe('ordering apps', () => {
       expect(link).toMatch(/^https:\/\//);
     });
   });
+});
+
+test.each([
+  ['ownly', 'Mozilla/5.0 (Linux; Android 14)', ORDER_LINKS.ownlyAndroid],
+  ['ownly', 'Mozilla/5.0 (iPhone)', ORDER_LINKS.ownly],
+  ['zomato', 'Mozilla/5.0 (Linux; Android 14)', ORDER_LINKS.zomato],
+])('%s on %s opens %s', (id, userAgent, expected) => {
+  expect(appLink(ORDER_APPS.find((app) => app.id === id), userAgent)).toBe(expected);
 });
 
 test.each([['2026-11-30', '30 November 2026'], ['2026-09-21', '21 September 2026'], ['2026-01-01', '1 January 2026']])(

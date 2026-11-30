@@ -17,6 +17,7 @@ export const ORDER_LINKS = Object.freeze({
   zomato: 'https://www.zomato.com/kolkata/blend-n-bubbles-barrackpore/order',
   swiggy: 'https://www.swiggy.com/city/kolkata/blend-n-bubbles-barrackpore-rest1401296',
   ownly: 'https://apps.apple.com/in/app/ownly-food-delivery-app/id6747476494',
+  ownlyAndroid: 'https://play.google.com/store/apps/details?id=com.ownly.customer',
 });
 
 // The apps PetPooja has mapped to the shop, read on 30 November 2026. Toing is
@@ -26,6 +27,17 @@ export const ORDER_APPS = Object.freeze([
   { id: 'swiggy', name: 'Swiggy', note: 'Offer codes go in at checkout', action: 'Order on Swiggy', link: ORDER_LINKS.swiggy },
   { id: 'ownly', name: 'Ownly', note: 'Search Blend N Bubbles in the app', action: 'Get Ownly', link: ORDER_LINKS.ownly },
 ]);
+
+/**
+ * Ownly is reached through its app, so its link depends on the phone.
+ *
+ * @param {{id: string, link: string}} app One of ORDER_APPS.
+ * @param {string} userAgent The browser's user agent.
+ * @returns {string} The link for that phone.
+ */
+export function appLink(app, userAgent) {
+  return app.id === 'ownly' && /android/i.test(userAgent) ? ORDER_LINKS.ownlyAndroid : app.link;
+}
 
 // The seven Fruit Teas exactly as Swiggy's item picker lists them. Kept here
 // rather than derived from menuData so the offer stays truthful even if the
@@ -58,7 +70,7 @@ export const PLATFORM_OFFERS = Object.freeze([
     name: 'Swiggy',
     note: 'Copy a code, paste it at checkout',
     link: ORDER_LINKS.swiggy,
-    checkedOn: '2026-09-21',
+    checkedOn: '2026-11-30',
     offers: [
       { id: 's-b1g1', headline: 'Buy 1 Get 1', terms: 'All seven fruit teas', code: 'BUY1GET1', items: BOGO_FRUIT_TEAS },
       { id: 's-trynew', headline: '30% off', cap: 'up to ₹75', terms: 'New to us, from ₹179', code: 'TRYNEW' },
@@ -76,12 +88,3 @@ export const COMBOS = Object.freeze([
 ]);
 
 export const COMBOS_CHECKED_ON = '2026-11-30';
-
-/**
- * @param {string} isoDate A date such as '2026-11-30'.
- * @returns {string} The date as people write it, such as '30 November 2026'.
- */
-export function longDate(isoDate) {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(`${isoDate}T00:00:00Z`));
-}

@@ -16,9 +16,10 @@ function Step({ drink, temperature, quantity, onChange }) {
   return (
     <div className="step" role="group" aria-label={label}>
       <span className="at"><span className="sm quiet">{SERVED_AS[temperature]}</span> ₹{drink[temperature]}</span>
-      <button type="button" aria-label={`Remove one ${label}`} disabled={quantity === 0} onClick={() => onChange(quantity - 1)}><Icon name="minus" /></button>
-      <output>{quantity}</output>
-      <button type="button" aria-label={`Add one ${label}`} disabled={quantity === MAX_QUANTITY_PER_LINE} onClick={() => onChange(quantity + 1)}><Icon name="plus" /></button>
+      {/* aria-disabled, not disabled: a disabled button would drop keyboard focus. The quantity is clamped either way. */}
+      <button type="button" aria-label={`Remove one ${label}`} aria-disabled={quantity === 0} onClick={() => onChange(quantity - 1)}><Icon name="minus" /></button>
+      <span className="count">{quantity}</span>
+      <button type="button" aria-label={`Add one ${label}`} aria-disabled={quantity === MAX_QUANTITY_PER_LINE} onClick={() => onChange(quantity + 1)}><Icon name="plus" /></button>
     </div>
   );
 }
@@ -49,7 +50,7 @@ function billNote({ subtotal, saving, offer }) {
 function Bill({ offer, lines }) {
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
-  const [problem, setProblem] = useState('');
+  const [hasTried, setHasTried] = useState(false);
   const nameInput = useRef(null);
   const subtotal = orderSubtotal(lines);
   const saving = couponSaving(subtotal, offer);
@@ -57,7 +58,7 @@ function Bill({ offer, lines }) {
   const noName = lines.length > 0 && Boolean(missing);
 
   const explain = () => {
-    setProblem(missing);
+    setHasTried(true);
     if (noName) nameInput.current?.focus();
   };
 
@@ -74,8 +75,8 @@ function Bill({ offer, lines }) {
         <label htmlFor="order-name">Your name</label>
         <input
           id="order-name" ref={nameInput} type="text" autoComplete="name" maxLength={NAME_MAX_LENGTH} value={name}
-          aria-invalid={problem && noName ? 'true' : undefined} aria-describedby="order-problem"
-          onChange={(event) => { setName(event.target.value); setProblem(''); }}
+          aria-invalid={hasTried && noName ? 'true' : undefined} aria-describedby="order-problem"
+          onChange={(event) => { setName(event.target.value); setHasTried(false); }}
         />
       </div>
       <div className="field">
@@ -95,7 +96,7 @@ function Bill({ offer, lines }) {
           Send order on WhatsApp
         </a>
       )}
-      <p className="err" id="order-problem" role="alert">{missing ? problem : ''}</p>
+      <p className="err" id="order-problem" role="alert">{hasTried ? missing : ''}</p>
       <p className="sm quiet">Prices include GST. We confirm on WhatsApp before we make it.</p>
     </section>
   );
@@ -146,6 +147,7 @@ function PartnerNotFound() {
     title: 'Offer link not active | Blend N Bubbles',
     description: 'This partner offer link is not active. The full menu is still here.',
     path: '/menu',
+    isIndexed: false,
   });
   return (
     <div className="page">

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { COMBOS, COMBOS_CHECKED_ON, PLATFORM_OFFERS, longDate } from '../offersData';
+import { longDate } from '../longDate';
+import { COMBOS, COMBOS_CHECKED_ON, PLATFORM_OFFERS } from '../offersData';
 import Icon from './Icon';
 import usePageMeta from './usePageMeta';
 
@@ -55,7 +56,9 @@ function Platform({ platform, isMain, onStatus }) {
 }
 
 function Offers() {
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState({ text: '', count: 0 });
+  // A new key each time, so copying the same code again is announced again.
+  const announce = (text) => setStatus(({ count }) => ({ text, count: count + 1 }));
   usePageMeta({
     title: 'Offers | Blend N Bubbles, Barrackpore',
     description: 'Current Blend N Bubbles offers on Zomato and Swiggy, with coupon codes to copy, and combo prices.',
@@ -68,10 +71,10 @@ function Offers() {
           <h1 tabIndex={-1}>Same boba, smaller bill</h1>
           <p className="lead">Offers on the apps can change, so checkout always has the last word.</p>
         </div>
-        <span className="sr" role="status">{status}</span>
+        <span className="sr" role="status"><span key={status.count}>{status.text}</span></span>
         <div className="deals">
           {PLATFORM_OFFERS.map((platform, index) => (
-            <Platform key={platform.id} platform={platform} isMain={index === 0} onStatus={setStatus} />
+            <Platform key={platform.id} platform={platform} isMain={index === 0} onStatus={announce} />
           ))}
         </div>
         <div className="combos">

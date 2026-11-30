@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { COMBOS, PLATFORM_OFFERS } from '../offersData';
 import { renderRoute } from './testPage';
@@ -35,6 +35,17 @@ test('copies a code and says so', async () => {
   expect(screen.getByRole('button', { name: 'Copy code TRYNEW' })).toHaveTextContent('Copied');
 });
 
+test('copying the same code twice is announced twice', async () => {
+  withClipboard(jest.fn().mockResolvedValue(undefined));
+  renderRoute('/offers');
+  const button = screen.getByRole('button', { name: 'Copy code TRYNEW' });
+  userEvent.click(button);
+  const first = await screen.findByText('Copied TRYNEW');
+  userEvent.click(button);
+  await waitFor(() => expect(first).not.toBeInTheDocument());
+  expect(screen.getByText('Copied TRYNEW')).toBeInTheDocument();
+});
+
 test('shows the code again when copying is blocked', async () => {
   withClipboard(jest.fn().mockRejectedValue(new Error('denied')));
   renderRoute('/offers');
@@ -44,7 +55,7 @@ test('shows the code again when copying is blocked', async () => {
 
 test('says when each list was last checked', () => {
   renderRoute('/offers');
-  expect(screen.getByText(/Zomato offers checked on 30 November 2026\..*Combos checked on 30 November 2026\./)).toBeInTheDocument();
+  expect(screen.getByText(/Zomato offers checked on 30 November 2026\. Swiggy offers checked on 30 November 2026\. Combos checked on 30 November 2026\./)).toBeInTheDocument();
 });
 
 test('prices the combos', () => {

@@ -4,6 +4,7 @@ import { CATERING_PACKAGES, CATERING_STEPS } from '../cateringData';
 import { FSSAI_LICENCE } from '../config';
 import { BOOKING_OPTIONS, PACKAGES } from '../corporateData';
 import * as eventsClient from '../eventsClient';
+import { longDate } from '../longDate';
 import { EMPTY_FORM, EVENT_TYPES, GUEST_BANDS, validateEventForm } from './eventForm';
 import { renderRoute } from './testPage';
 
@@ -42,7 +43,7 @@ describe('event request form', () => {
   test('empty fields are named one by one, focus goes to the first, nothing is sent', () => {
     renderRoute('/events');
     submit();
-    expect(screen.getAllByRole('alert')).toHaveLength(6);
+    expect(screen.getAllByRole('alert').filter((node) => node.textContent)).toHaveLength(6);
     expect(screen.getByLabelText('Name')).toHaveFocus();
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Enter your name.');
     expect(eventsClient.submitEventRequest).not.toHaveBeenCalled();
@@ -56,7 +57,7 @@ describe('event request form', () => {
     renderRoute('/events');
     fill({ [label]: value });
     submit();
-    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByText(message)).toBeInTheDocument();
     expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
     expect(eventsClient.submitEventRequest).not.toHaveBeenCalled();
   });
@@ -74,7 +75,7 @@ describe('event request form', () => {
     submit();
     const done = await screen.findByRole('heading', { name: 'Request received' });
     expect(done).toHaveFocus();
-    expect(screen.getByText(new RegExp(`Thanks, Ananya\\..*${EVENT_DATE}`))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`Thanks, Ananya\\..*${longDate(EVENT_DATE)}`))).toBeInTheDocument();
     expect(eventsClient.submitEventRequest).toHaveBeenCalledTimes(1);
     expect(eventsClient.submitEventRequest.mock.calls[0][0]).toMatchObject({ name: 'Ananya Sen', eventType: 'College fest', guests: '100 to 250' });
   });
@@ -106,17 +107,21 @@ describe('event request form', () => {
     renderRoute('/events');
     fill();
     submit();
-    expect(screen.getByRole('alert')).toHaveTextContent(/online form is not live yet/i);
+    expect(screen.getByText(/online form is not live yet/i)).toHaveAttribute('role', 'alert');
     expect(eventsClient.submitEventRequest).not.toHaveBeenCalled();
   });
 
-  test('disables the button while sending', async () => {
+  test('sends once, and keeps focus on the button while sending', async () => {
     let finish;
     eventsClient.submitEventRequest.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     renderRoute('/events');
     fill();
     submit();
-    expect(screen.getByRole('button', { name: 'Sending your request' })).toBeDisabled();
+    const button = screen.getByRole('button', { name: 'Sending your request' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveFocus();
+    userEvent.click(button);
+    expect(eventsClient.submitEventRequest).toHaveBeenCalledTimes(1);
     finish({ status: 'sent' });
     expect(await screen.findByRole('heading', { name: 'Request received' })).toBeInTheDocument();
   });
@@ -125,6 +130,8 @@ describe('event request form', () => {
     renderRoute('/events');
     const trap = document.getElementById('ev-hp'); // eslint-disable-line testing-library/no-node-access
     expect(trap).toHaveAttribute('tabindex', '-1');
+    // A name such as website would be filled by password managers, and the request silently dropped.
+    expect(trap).toHaveAttribute('name', 'hp_field');
     expect(trap.closest('[aria-hidden="true"]')).not.toBeNull(); // eslint-disable-line testing-library/no-node-access
   });
 
@@ -157,6 +164,25 @@ describe('kinds of event', () => {
     expect(screen.getByText(new RegExp(`FSSAI licence ${FSSAI_LICENCE}`))).toBeInTheDocument();
     expect(screen.getByLabelText('Organisation (optional)')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: CATERING_PACKAGES[0].name })).not.toBeInTheDocument();
+  });
+
+  test('an organisation typed before switching to a celebration is not sent', async () => {
+    renderRoute('/events');
+    userEvent.click(screen.getByLabelText('Corporate and campus'));
+    fill({ 'Organisation (optional)': 'Acme' });
+    userEvent.click(screen.getByLabelText('Celebrations'));
+    submit();
+    await screen.findByRole('heading', { name: 'Request received' });
+    expect(eventsClient.submitEventRequest.mock.calls[0][0]).toMatchObject({ name: 'Ananya Sen', org: '' });
+  });
+
+  test('an organisation is sent with a corporate request', async () => {
+    renderRoute('/events');
+    userEvent.click(screen.getByLabelText('Corporate and campus'));
+    fill({ 'Organisation (optional)': 'Acme' });
+    submit();
+    await screen.findByRole('heading', { name: 'Request received' });
+    expect(eventsClient.submitEventRequest.mock.calls[0][0]).toMatchObject({ org: 'Acme' });
   });
 
   test('the request button moves to the form', () => {

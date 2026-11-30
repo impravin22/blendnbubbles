@@ -9,40 +9,40 @@
    TYPE Open Sans 400 and 600 on the GMA steps: 48, 40, 28, 18, 16, 14
    LAYOUT ten pages, each its own composition on one 1200px grid; phone: one column */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --lit: 0;
-  --paper: light-dark(#fffaf7, #011b1b);
-  --paper-2: light-dark(#f9e4db, #002727);
-  --paper-3: light-dark(#f3d6ca, #0b3736);
-  --ink: light-dark(#002727, #fbebe3);
-  --ink-2: light-dark(#3e5453, #c9bab2);
-  --rule: light-dark(#e5cfc4, #1f4746);
-  --edge: light-dark(#7d6a62, #7f9b99);
-  --action: light-dark(#002727, #f9e4db);
-  --action-ink: light-dark(#f9e4db, #002727);
-  --action-hover: light-dark(#0f4443, #ffffff);
-  --accent: light-dark(#a1452f, #e9936b);
-  --error: light-dark(#a12a1c, #ff9b86);
-  --focus: light-dark(#a1452f, #f2a884);
-  --logo-ink: light-dark(#002727, #f9e4db);
-  --logo-bubble: light-dark(#ba5b4a, #cb6c42);
-  --logo-shine: light-dark(#f3d6cc, #f4d8cc);
+  --paper: #fffaf7;
+  --paper-2: #f9e4db;
+  --paper-3: #f3d6ca;
+  --ink: #002727;
+  --ink-2: #3e5453;
+  --rule: #e5cfc4;
+  --edge: #7d6a62;
+  --action: #002727;
+  --action-ink: #f9e4db;
+  --action-hover: #0f4443;
+  --accent: #a1452f;
+  --error: #a12a1c;
+  --focus: #a1452f;
+  --logo-ink: #002727;
+  --logo-bubble: #ba5b4a;
+  --logo-shine: #f3d6cc;
   --band: #002727;
   --band-ink: #f9e4db;
   --band-ink-2: #cbbab1;
   --band-edge: #8fa9a6;
   --band-focus: #f2a884;
-  --spice: light-dark(#f3d6ca, #3a1c10);
-  --spice-ink: light-dark(#3d160a, #ffe0cf);
-  --arch: light-dark(#a94f2b, #6f2e14);
-  --neon: light-dark(#fff1e0, #ffe2b4);
-  --neon-near: light-dark(transparent, #ff9d4d);
-  --neon-far: light-dark(transparent, #e0651f);
+  --spice: #f3d6ca;
+  --spice-ink: #3d160a;
+  --arch: #a94f2b;
+  --neon: #fff1e0;
+  --neon-near: transparent;
+  --neon-far: transparent;
   --board: #f3d6ca;
-  --best: light-dark(#002727, #f9e4db);
-  --best-ink: light-dark(#f9e4db, #002727);
-  --best-ink-2: light-dark(#cbbab1, #3e5453);
-  --best-mark: light-dark(#f2a884, #a1452f);
+  --best: #002727;
+  --best-ink: #f9e4db;
+  --best-ink-2: #cbbab1;
+  --best-mark: #f2a884;
   --boba: #2a1710;
   --sw-teal: #002727; --sw-cream: #f1e3c8; --sw-meadow: #4f5f3d; --sw-spice: #cb6c42; --sw-ochre: #d2953c; --sw-toffee: #8d5d3f;
   --font: "Open Sans", ui-sans-serif, system-ui, sans-serif;
@@ -64,9 +64,37 @@
   --dusk: 700ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lit: 1; } }
-:root[data-theme="light"] { color-scheme: light; --lit: 0; }
-:root[data-theme="dark"] { color-scheme: dark; --lit: 1; }
+/* public/index.html sets data-theme before first paint, from the visitor's choice or their device. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --lit: 1;
+  --paper: #011b1b;
+  --paper-2: #002727;
+  --paper-3: #0b3736;
+  --ink: #fbebe3;
+  --ink-2: #c9bab2;
+  --rule: #1f4746;
+  --edge: #7f9b99;
+  --action: #f9e4db;
+  --action-ink: #002727;
+  --action-hover: #fffaf7;
+  --accent: #e9936b;
+  --error: #ff9b86;
+  --focus: #f2a884;
+  --logo-ink: #f9e4db;
+  --logo-bubble: #cb6c42;
+  --logo-shine: #f4d8cc;
+  --spice: #3a1c10;
+  --spice-ink: #ffe0cf;
+  --arch: #6f2e14;
+  --neon: #ffe2b4;
+  --neon-near: #ff9d4d;
+  --neon-far: #e0651f;
+  --best: #f9e4db;
+  --best-ink: #002727;
+  --best-ink-2: #3e5453;
+  --best-mark: #a1452f;
+}
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html, body { overflow-x: clip; }
@@ -104,7 +132,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn-more:hover { border-color: var(--ink); background: var(--paper-3); }
 .btn:active { transform: translateY(1px); }
 .btn-icon { width: 44px; padding: 0; }
-.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .fact { display: flex; align-items: flex-start; gap: var(--s-2); }
 .fact .ico { margin-top: 2px; }
@@ -270,6 +298,7 @@ main:focus { outline: 0; }
 .spread .stackd { align-content: center; }
 .then { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: var(--s-4); align-items: center; padding: var(--s-7) var(--s-6); background: var(--paper-2); border-radius: var(--r); text-align: center; }
 .then img, .then svg.mini { width: 100%; max-width: 148px; margin-inline: auto; height: 148px; }
+.then svg.mini { fill: var(--logo-ink); }
 .then figcaption { margin-top: var(--s-3); }
 .account { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: center; }
 .account + .account { margin-top: var(--s-8); }
@@ -348,9 +377,9 @@ figcaption { color: var(--ink-2); }
 .step .at { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .step button { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: 50%; background: none; cursor: pointer; }
 .step button:hover { background: var(--paper-3); }
-.step button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.step button[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .step button .ico { width: 16px; height: 16px; }
-.step output { width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.step .count { width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 .bill { position: sticky; top: calc(var(--nav) + var(--s-5)); display: grid; gap: var(--s-4); padding: var(--s-6); border-radius: var(--r); background: var(--paper-2); }
 .sum { display: grid; gap: var(--s-2); }
 .sum div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }

@@ -1,6 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { BrowserRouter } from 'react-router-dom';
+import { ThemeProvider } from '../ThemeContext';
 import { NAV_LINKS } from './SiteLayout';
+import SiteRoutes from './SiteRoutes';
 import { renderRoute } from './testPage';
 
 const mainNav = () => screen.getByRole('navigation', { name: 'Main' });
@@ -28,6 +31,33 @@ test('moving to a page starts at its top with focus on its heading', () => {
   scrollTo.mockRestore();
 });
 
+test('Back keeps the place on the page the visitor left', () => {
+  const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  window.history.pushState({}, '', '/menu');
+  render(<ThemeProvider><BrowserRouter><SiteRoutes /></BrowserRouter></ThemeProvider>);
+  userEvent.click(within(mainNav()).getByRole('link', { name: 'Story' }));
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); });
+  scrollTo.mockClear();
+  window.history.pushState({}, '', '/menu');
+  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); });
+  expect(screen.getByRole('heading', { level: 1, name: 'Menu' })).toHaveFocus();
+  expect(scrollTo).not.toHaveBeenCalled();
+  window.history.pushState({}, '', '/');
+  scrollTo.mockRestore();
+});
+
+test('a dead link asks search engines to skip it, and the next page asks them back', () => {
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  document.head.append(robots);
+  renderRoute('/no-such-page');
+  expect(robots.content).toBe('noindex');
+  userEvent.click(screen.getByRole('link', { name: 'See the menu' }));
+  expect(robots.content).toBe('index, follow');
+  robots.remove();
+});
+
 test('the skip link moves focus to the page heading', () => {
   renderRoute('/visit');
   userEvent.click(screen.getByRole('link', { name: 'Skip to content' }));
@@ -36,12 +66,15 @@ test('the skip link moves focus to the page heading', () => {
 
 test('the phone menu opens, closes on Escape and returns focus, and closes after a choice', () => {
   renderRoute('/');
-  userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+  const button = screen.getByRole('button', { name: 'Navigation' });
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  userEvent.click(button);
+  expect(button).toHaveAttribute('aria-expanded', 'true');
   expect(mainNav()).toHaveClass('open');
   userEvent.keyboard('{esc}');
   expect(mainNav()).not.toHaveClass('open');
-  expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveFocus();
-  userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+  expect(button).toHaveFocus();
+  userEvent.click(button);
   userEvent.click(within(mainNav()).getByRole('link', { name: 'Menu' }));
   expect(mainNav()).not.toHaveClass('open');
 });

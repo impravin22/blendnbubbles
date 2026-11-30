@@ -1,4 +1,6 @@
-import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import React, {
+  Component, Suspense, lazy, useEffect, useRef,
+} from 'react';
 import { BrowserRouter as Router, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './ThemeContext';
 
@@ -12,11 +14,35 @@ const STAFF_PATHS = Object.freeze(['/play', '/play/football', '/partners']);
  * @returns {boolean} Whether the route still uses the previous site's styles.
  */
 export function isStaffPath(pathname) {
-  return STAFF_PATHS.includes(pathname.replace(/\/+$/, ''));
+  // React Router ignores letter case and a trailing slash, so this must too.
+  return STAFF_PATHS.includes(pathname.toLowerCase().replace(/\/+$/, ''));
 }
 
 /** Reloads the page; apart so tests can replace it. */
 export const reload = { now: () => window.location.reload() };
+
+/** Shown when a page's code cannot be fetched, as on a weak connection. */
+export class LoadBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasFailed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasFailed: true };
+  }
+
+  render() {
+    if (!this.state.hasFailed) return this.props.children;
+    return (
+      <main className="load-failed">
+        <h1>This page did not load</h1>
+        <p>Check your connection, then try again.</p>
+        <button type="button" onClick={() => reload.now()}>Try again</button>
+      </main>
+    );
+  }
+}
 
 // Each half of the site brings its own global stylesheet, and a stylesheet
 // cannot be unloaded, so crossing between the halves loads a fresh document.
@@ -31,7 +57,13 @@ function Halves() {
   }, [crossed]);
 
   if (crossed) return null;
-  return <Suspense fallback={null}>{isStaff ? <StaffRoutes /> : <SiteRoutes />}</Suspense>;
+  return (
+    <LoadBoundary>
+      <Suspense fallback={<p className="loading" role="status">Loading</p>}>
+        {isStaff ? <StaffRoutes /> : <SiteRoutes />}
+      </Suspense>
+    </LoadBoundary>
+  );
 }
 
 function App() {
