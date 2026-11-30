@@ -1,0 +1,37 @@
+{
+  "short_name": "Blend N Bubbles",
+  "name": "Blend N Bubbles",
+  "description": "Taiwanese bubble tea in Barrackpore, Kolkata.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "logo192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "logo512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#002727",
+  "background_color": "#F9E4DB",
+  "categories": [
+    "food",
+    "drink",
+    "shopping"
+  ]
+}
