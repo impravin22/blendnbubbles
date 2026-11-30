@@ -199,7 +199,7 @@ function Events() {
               <a className="btn btn-more" href={PHONE_HREF}><Icon name="phone" />{PHONE_DISPLAY}</a>
             </div>
           </div>
-          <img src="/site/cup-cold.webp" alt="Two cold cups of milk tea with the new mark and the mascot" width="1536" height="1024" />
+          <img data-morph="cup" src="/site/cup-cold.webp" alt="Two cold cups of milk tea with the new mark and the mascot" width="1536" height="1024" />
         </div>
         <fieldset className="seg kind">
           <legend className="sr">Kind of event</legend>

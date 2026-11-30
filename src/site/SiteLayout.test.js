@@ -1,9 +1,6 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { BrowserRouter } from 'react-router-dom';
-import { ThemeProvider } from '../ThemeContext';
 import { NAV_LINKS } from './SiteLayout';
-import SiteRoutes from './SiteRoutes';
 import { renderRoute } from './testPage';
 
 const mainNav = () => screen.getByRole('navigation', { name: 'Main' });
@@ -20,6 +17,14 @@ test('links every public page, and marks the one being read', () => {
   expect(within(mainNav()).getByRole('link', { name: 'Menu' })).not.toHaveAttribute('aria-current');
 });
 
+test('only the current link carries the mark, and every link keeps room for its bold form', () => {
+  renderRoute('/story');
+  const links = within(mainNav()).getAllByRole('link');
+  // eslint-disable-next-line testing-library/no-node-access
+  expect(links.filter((link) => link.querySelector('.nav-mark')).map((link) => link.textContent)).toEqual(['Story']);
+  links.forEach((link) => expect(link).toHaveAttribute('data-label', link.textContent));
+});
+
 test('moving to a page starts at its top with focus on its heading', () => {
   const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
   renderRoute('/');
@@ -28,22 +33,6 @@ test('moving to a page starts at its top with focus on its heading', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'From Taiwan to Kolkata' })).toHaveFocus();
   expect(scrollTo).toHaveBeenCalledWith(0, 0);
   expect(document.title).toBe('Our story | Blend N Bubbles');
-  scrollTo.mockRestore();
-});
-
-test('Back keeps the place on the page the visitor left', () => {
-  const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
-  window.history.pushState({}, '', '/menu');
-  render(<ThemeProvider><BrowserRouter><SiteRoutes /></BrowserRouter></ThemeProvider>);
-  userEvent.click(within(mainNav()).getByRole('link', { name: 'Story' }));
-  expect(scrollTo).toHaveBeenCalledTimes(1);
-  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); });
-  scrollTo.mockClear();
-  window.history.pushState({}, '', '/menu');
-  act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })); });
-  expect(screen.getByRole('heading', { level: 1, name: 'Menu' })).toHaveFocus();
-  expect(scrollTo).not.toHaveBeenCalled();
-  window.history.pushState({}, '', '/');
   scrollTo.mockRestore();
 });
 

@@ -13,12 +13,14 @@ import PartnerOrder from './PartnerOrder';
 import SiteLayout from './SiteLayout';
 import Story from './Story';
 import Visit from './Visit';
+import usePageTransition from './usePageTransition';
 
 /** Every public page, inside the shared header and footer. */
 function SiteRoutes() {
+  const { location, arrivedBy } = usePageTransition();
   return (
-    <Routes>
-      <Route element={<SiteLayout />}>
+    <Routes location={location}>
+      <Route element={<SiteLayout arrivedBy={arrivedBy} />}>
         <Route path="/" element={<Home />} />
         <Route path="/menu" element={<Menu />} />
         <Route path="/order" element={<Order />} />

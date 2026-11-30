@@ -6,6 +6,7 @@ import { DRINK_COUNT } from '../menuData';
 import { ORDER_APPS } from '../offersData';
 import Icon from './Icon';
 import { Lockup } from './Logo';
+import Mascot from './Mascot';
 import ShopFront from './ShopFront';
 import { prefersStill } from './media';
 import useLogoReveal from './useLogoReveal';
@@ -71,6 +72,7 @@ function Hero({ replay }) {
           )}
         </div>
       </div>
+      <Mascot className="perch" isLively />
     </div>
   );
 }
@@ -116,7 +118,7 @@ function Doors() {
           <h2>Have it delivered</h2>
           <span className="app-row">
             {ORDER_APPS.map(({ id, name }) => (
-              <img key={id} className="app" src={`/apps/${id}.webp`} alt={name} width="160" height="160" />
+              <img key={id} className="app" data-morph={`app-${id}`} src={`/apps/${id}.webp`} alt={name} width="160" height="160" />
             ))}
           </span>
           <Go>Pick an app</Go>

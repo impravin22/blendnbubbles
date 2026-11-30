@@ -4,7 +4,7 @@ import React from 'react';
 function ShopFront({ alt = '', eager = false }) {
   const loading = eager ? 'eager' : 'lazy';
   return (
-    <div className="front">
+    <div className="front" data-morph="shop">
       <img src="/site/store-day.webp" alt={alt} width="1704" height="1202" loading={loading} />
       <img className="night" src="/site/store-night.webp" alt="" width="1704" height="1202" loading={loading} />
     </div>

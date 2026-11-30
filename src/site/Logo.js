@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import {
-  LOCKUP_VIEWBOX, MARK, MARK_VIEWBOX, NEON, NEON_VIEWBOX, TYPE, WORD, WORD_VIEWBOX,
+  LOCKUP_VIEWBOX, MARK, MARK_VIEWBOX, TYPE, WORD, WORD_VIEWBOX,
 } from './logoPaths';
 
 const NAME = 'Blend N Bubbles';
@@ -35,17 +35,3 @@ export const Lockup = forwardRef(function Lockup(_props, ref) {
     </svg>
   );
 });
-
-/** The mascot as the New Town neon sign. */
-export function NeonMascot() {
-  return (
-    <svg
-      className="neon"
-      viewBox={NEON_VIEWBOX}
-      role="img"
-      aria-label={`The ${NAME} mascot, a smiling fruit holding a bubble tea`}
-    >
-      {NEON.map((outline, index) => <path key={index} d={outline} />)}
-    </svg>
-  );
-}

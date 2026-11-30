@@ -47,10 +47,20 @@ test('Visit gives the address, phone and the hours, the same every day', () => {
   expect(screen.getByText('Open now, until 10 pm')).toBeInTheDocument();
 });
 
-test('New Town gives the address and no opening date', () => {
+test('New Town gives the address, no opening date and no paint colours', () => {
   renderRoute('/new-town');
   expect(screen.getByText(`${NEW_TOWN_ADDRESS}, New Town`)).toBeInTheDocument();
   expect(screen.getByText('Opening date first on Instagram')).toBeInTheDocument();
+  expect(screen.queryByText(/colours inside|Midnight Meadow|Burnt Toffee/)).not.toBeInTheDocument();
+});
+
+test('the mascot is on Home and New Town, once each', () => {
+  const mascot = () => screen.getAllByRole('img', { name: /mascot, a smiling fruit/ });
+  const { unmount } = renderRoute('/');
+  expect(mascot()).toHaveLength(1);
+  unmount();
+  renderRoute('/new-town');
+  expect(mascot()).toHaveLength(1);
 });
 
 test('Boba Catcher starts without a canvas and explains the keys', () => {
