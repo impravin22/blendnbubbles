@@ -7,7 +7,7 @@ import useOpenStatus from './useOpenStatus';
 import usePageMeta from './usePageMeta';
 
 function Order() {
-  const { status } = useOpenStatus();
+  const status = useOpenStatus();
   usePageMeta({
     title: 'Order | Blend N Bubbles, Barrackpore',
     description: 'Order Blend N Bubbles on Zomato, Swiggy or Ownly, or pick it up from the shop on Feeder Road, Barrackpore.',
