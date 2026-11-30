@@ -124,3 +124,33 @@ export const MENU = [
     ],
   },
 ];
+
+// Read in PetPooja on 30 November 2026. These are kept out of MENU because
+// they have one price each and no photo or hot and iced split, which the
+// partner order pages and the photo cards rely on.
+export const LIMITED_EDITION = Object.freeze([
+  { name: 'Tiramisu Magic Melt', price: 210 },
+  { name: 'Hazelnut Gold Brew', price: 210 },
+  { name: 'Classic Ube Fusion', price: 210 },
+]);
+
+export const SIDES = Object.freeze([
+  { name: 'Loaded Nachos', price: 89 },
+  { name: 'Pudding', price: 50 },
+]);
+
+// Billing line on the add-ons list, not a topping a customer picks.
+const PACKING_LINE = 'Packing';
+
+/** Categories of drinks that come hot, iced or both. */
+export const DRINK_CATEGORIES = MENU.filter((category) => category.type === 'temp');
+
+/** Toppings a customer can add. */
+export const TOPPINGS = MENU
+  .filter((category) => category.type === 'single')
+  .flatMap((category) => category.items)
+  .filter((item) => item.name !== PACKING_LINE);
+
+/** Number of drinks on the menu, limited edition included. */
+export const DRINK_COUNT =
+  DRINK_CATEGORIES.reduce((total, category) => total + category.items.length, 0) + LIMITED_EDITION.length;

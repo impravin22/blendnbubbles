@@ -1,4 +1,8 @@
-import { MENU } from './menuData';
+import fs from 'fs';
+import path from 'path';
+import {
+  DRINK_CATEGORIES, DRINK_COUNT, LIMITED_EDITION, MENU, SIDES, TOPPINGS, photoSlug,
+} from './menuData';
 
 describe('MENU data', () => {
   test('has categories with unique ids', () => {
@@ -52,5 +56,29 @@ describe('MENU data', () => {
     const coffee = MENU.find((c) => c.id === 'coffee');
     const brew = coffee.items.find((i) => i.name === 'Classic Boba Brew');
     expect(brew).toMatchObject({ hot: 119, cold: null });
+  });
+});
+
+describe('derived menu lists', () => {
+  test('counts 39 photographed drinks and 3 limited edition ones', () => {
+    expect(DRINK_CATEGORIES.flatMap((c) => c.items)).toHaveLength(39);
+    expect(LIMITED_EDITION).toHaveLength(3);
+    expect(DRINK_COUNT).toBe(42);
+  });
+
+  test('every photographed drink has its photo', () => {
+    DRINK_CATEGORIES.flatMap((c) => c.items).forEach(({ name }) => {
+      expect(fs.existsSync(path.join(__dirname, '..', 'public', 'menu-photos', `${photoSlug(name)}.webp`))).toBe(true);
+    });
+  });
+
+  test('leaves the billing line for packing out of the toppings', () => {
+    expect(TOPPINGS.map((t) => t.name)).not.toContain('Packing');
+    expect(TOPPINGS).toHaveLength(13);
+  });
+
+  test('carries the PetPooja counter prices of 30 November 2026', () => {
+    expect(LIMITED_EDITION.map((i) => i.price)).toEqual([210, 210, 210]);
+    expect(SIDES).toEqual([{ name: 'Loaded Nachos', price: 89 }, { name: 'Pudding', price: 50 }]);
   });
 });

@@ -1,10 +1,10 @@
 {
-  "short_name": "BlendNBubbles",
-  "name": "BlendNBubbles - Authentic Taiwanese Bubble Tea",
-  "description": "Kolkata's premier bubble tea destination. Authentic Taiwanese boba tea, fruit teas, smoothies & cold coffee in Barrackpore.",
+  "short_name": "Blend N Bubbles",
+  "name": "Blend N Bubbles",
+  "description": "Taiwanese bubble tea in Barrackpore, Kolkata.",
   "icons": [
     {
-      "src": "logo.svg",
+      "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     },
@@ -27,7 +27,11 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#003333",
-  "background_color": "#F9F6F0",
-  "categories": ["food", "drink", "shopping"]
+  "theme_color": "#002727",
+  "background_color": "#F9E4DB",
+  "categories": [
+    "food",
+    "drink",
+    "shopping"
+  ]
 }
