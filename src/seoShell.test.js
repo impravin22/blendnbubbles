@@ -61,7 +61,7 @@ test('every icon, share image and app icon it names exists', () => {
 
 test('the build publishes a page for every public route', () => {
   const { scripts } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  ['menu', 'order', 'offers', 'new-town', 'story', 'events', 'visit', 'boba-catcher', 'play', 'partners', 'nail'].forEach((route) => {
+  ['menu', 'order', 'offers', 'new-town', 'story', 'events', 'visit', 'stores', 'stores/barrackpore', 'stores/new-town', 'boba-catcher', 'play', 'partners', 'nail'].forEach((route) => {
     expect(scripts.postbuild).toContain(`cp index.html ${route}/index.html`);
     expect(scripts.postbuild).toMatch(new RegExp(`mkdir -p [^&]*\\b${route}\\b`));
   });

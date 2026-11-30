@@ -67,7 +67,7 @@ function Story() {
             />
             <div className="row">
               <Link className="btn btn-main" to="/menu">See the menu</Link>
-              <Link className="btn btn-more" to="/visit">Visit us</Link>
+              <Link className="btn btn-more" to="/stores">Our stores</Link>
             </div>
           </div>
         </div>

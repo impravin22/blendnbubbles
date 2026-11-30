@@ -23,20 +23,22 @@ test.each([
   ['/menu', 'Menu'],
   ['/order', 'Order'],
   ['/offers', 'Same boba, smaller bill'],
-  ['/new-town', 'New Town is next'],
+  ['/stores', 'Choose a store'],
+  ['/stores/barrackpore', 'Barrackpore'],
+  ['/stores/new-town', 'New Town'],
   ['/story', 'From Taiwan to Kolkata'],
   ['/events', 'We bring the counter to you'],
   ['/boba-catcher', 'Boba Catcher'],
-  ['/visit', 'Come by for a cup'],
   ['/no-such-page', 'This page isn’t here'],
 ])('%s shows its own page', async (path, heading) => {
   visit(path);
   expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
 });
 
-test('the old homepage contact link lands on the Visit page', async () => {
-  visit('/#contact');
-  expect(await screen.findByRole('heading', { level: 1, name: 'Come by for a cup' })).toBeInTheDocument();
+test.each([['/visit', '/stores/barrackpore'], ['/new-town', '/stores/new-town'], ['/#contact', '/stores/barrackpore']])('%s now leads to %s', async (from, to) => {
+  visit(from);
+  await screen.findByRole('navigation', { name: 'Choose a store' });
+  expect(window.location.pathname).toBe(to);
 });
 
 // The headline behaviour of the season close: /play/football serves the Hall of

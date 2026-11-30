@@ -14,11 +14,10 @@ import { warmImages } from './warmImages';
 export const NAV_LINKS = Object.freeze([
   { to: '/menu', label: 'Menu' },
   { to: '/offers', label: 'Offers' },
-  { to: '/new-town', label: 'New Town' },
+  { to: '/stores', label: 'Stores' },
   { to: '/story', label: 'Story' },
   { to: '/events', label: 'Events' },
   { to: '/boba-catcher', label: 'Play' },
-  { to: '/visit', label: 'Visit' },
 ]);
 
 function Header() {

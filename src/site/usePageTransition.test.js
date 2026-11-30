@@ -86,11 +86,11 @@ describe('moving between pages', () => {
     const started = fakeTransitions();
     show('/menu');
     go('Story');
-    go('Visit');
+    go('Stores');
     act(() => started[0].run());
     expect(heading()).not.toBe('From Taiwan to Kolkata');
     act(() => started[1].run());
-    expect(heading()).toBe('Come by for a cup');
+    expect(heading()).toBe('Choose a store');
   });
 
   test('a click during the move finishes it and reaches what was clicked', async () => {
@@ -215,7 +215,7 @@ describe('scroll', () => {
     act(() => started[0].run());
     const storyKey = window.history.state.key;
     scrollPageTo(555);
-    go('Visit');
+    go('Stores');
     act(() => started[1].run());
     scrollPageTo(900);
     await goBack(); // To Story, which is never shown before the next move.

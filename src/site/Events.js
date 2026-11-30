@@ -6,6 +6,7 @@ import { isEventsEnabled, submitEventRequest } from '../eventsClient';
 import { longDate } from '../longDate';
 import Icon from './Icon';
 import { EMPTY_FORM, EVENT_TYPES, GUEST_BANDS, localTodayIso, validateEventForm } from './eventForm';
+import Moments from './Moments';
 import { scrollTo } from './media';
 import usePageMeta from './usePageMeta';
 
@@ -212,6 +213,7 @@ function Events() {
         </fieldset>
         {kind === 'party' ? <Celebrations /> : <Corporate />}
         <p className="quiet sec">Every cup is {CUP_SIZE_ML} ml. Set-up and clean-up included.</p>
+        <Moments />
         <div className="sec">
           <h2>Three steps to your counter</h2>
           <ol className="how">

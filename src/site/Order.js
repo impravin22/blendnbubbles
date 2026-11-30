@@ -40,7 +40,7 @@ function Order() {
               </div>
               <div className="row">
                 <a className="btn btn-more" href={PHONE_HREF}><Icon name="phone" />{PHONE_DISPLAY}</a>
-                <Link className="btn btn-more" to="/visit">Find the shop</Link>
+                <Link className="btn btn-more" to="/stores/barrackpore">Find the shop</Link>
               </div>
             </div>
           </div>

@@ -47,8 +47,13 @@ test('a dead link asks search engines to skip it, and the next page asks them ba
   robots.remove();
 });
 
+test('Stores stays marked while one of the stores is being read', () => {
+  renderRoute('/stores/new-town');
+  expect(within(mainNav()).getByRole('link', { name: 'Stores' })).toHaveClass('active');
+});
+
 test('the skip link moves focus to the page heading', () => {
-  renderRoute('/visit');
+  renderRoute('/stores/barrackpore');
   userEvent.click(screen.getByRole('link', { name: 'Skip to content' }));
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
 });
@@ -69,7 +74,7 @@ test('the phone menu opens, closes on Escape and returns focus, and closes after
 });
 
 test('the theme button and the New Town day and night control are one state', () => {
-  renderRoute('/new-town');
+  renderRoute('/stores/new-town');
   expect(screen.getByLabelText('Day')).toBeChecked();
   userEvent.click(screen.getByLabelText('Night'));
   expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
@@ -78,7 +83,7 @@ test('the theme button and the New Town day and night control are one state', ()
 });
 
 test('every outside link opens safely', () => {
-  ['/', '/order', '/offers', '/new-town', '/visit'].forEach((path) => {
+  ['/', '/order', '/offers', '/stores', '/stores/barrackpore', '/stores/new-town', '/events'].forEach((path) => {
     const { unmount } = renderRoute(path);
     screen.getAllByRole('link').filter((link) => link.getAttribute('target') === '_blank').forEach((link) => {
       expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
@@ -88,7 +93,7 @@ test('every outside link opens safely', () => {
   });
 });
 
-test.each(['/', '/menu', '/order', '/offers', '/new-town', '/story', '/events', '/boba-catcher', '/visit', '/p/oh-nails'])(
+test.each(['/', '/menu', '/order', '/offers', '/stores', '/stores/barrackpore', '/stores/new-town', '/story', '/events', '/boba-catcher', '/p/oh-nails'])(
   '%s has one main heading and a title of its own', (path) => {
     renderRoute(path);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

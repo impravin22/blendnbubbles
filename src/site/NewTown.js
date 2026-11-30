@@ -4,6 +4,7 @@ import { useTheme } from '../ThemeContext';
 import Icon from './Icon';
 import Mascot from './Mascot';
 import ShopFront from './ShopFront';
+import StoreSwitch from './StoreSwitch';
 import usePageMeta from './usePageMeta';
 
 const LIGHT = Object.freeze([
@@ -14,15 +15,16 @@ const LIGHT = Object.freeze([
 function NewTown() {
   const { theme, setTheme } = useTheme();
   usePageMeta({
-    title: 'New Town | Blend N Bubbles',
+    title: 'New Town | Blend N Bubbles stores',
     description: 'The second Blend N Bubbles shop opens soon in Action Area 1A, New Town, Kolkata. See how it will look by day and by night.',
-    path: '/new-town',
+    path: '/stores/new-town',
   });
   return (
     <div className="page">
       <div className="wrap">
         <div className="top">
-          <h1 tabIndex={-1}>New Town is next</h1>
+          <StoreSwitch />
+          <h1 tabIndex={-1}>New Town</h1>
           <p className="lead">Our second shop opens soon. This is how it will look.</p>
         </div>
         <div className="shopfront">

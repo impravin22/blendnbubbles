@@ -13,7 +13,7 @@ import useLogoReveal from './useLogoReveal';
 import useOpenStatus from './useOpenStatus';
 import usePageMeta from './usePageMeta';
 
-// The contact section of the old homepage is now the Visit page; printed and
+// The contact section of the old homepage is now the Barrackpore store page; printed and
 // shared links still point at it.
 const OLD_CONTACT_HASH = '#contact';
 
@@ -92,7 +92,7 @@ function Doors() {
           ))}
         </div>
       </Link>
-      <Link className="door door-town" to="/new-town">
+      <Link className="door door-town" to="/stores/new-town">
         <ShopFront alt="Concept render of the New Town shop" eager />
         <div className="say">
           <h2>New Town is next</h2>
@@ -144,7 +144,7 @@ function Home() {
     path: '',
   });
   if (hash === OLD_CONTACT_HASH) {
-    return <Navigate to="/visit" replace />;
+    return <Navigate to="/stores/barrackpore" replace />;
   }
   return (
     <div className="page">
