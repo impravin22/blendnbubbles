@@ -77,6 +77,8 @@ function RequestForm({ asksForOrganisation }) {
   const [errors, setErrors] = useState({});
   // idle | submitting | success | error | disabled
   const [status, setStatus] = useState('idle');
+  // What was sent: the fields stay editable while the request is on its way.
+  const [sent, setSent] = useState(EMPTY_FORM);
   const done = useRef(null);
   const submitting = status === 'submitting';
 
@@ -109,7 +111,9 @@ function RequestForm({ asksForOrganisation }) {
     }
     setStatus('submitting');
     // An organisation typed before switching back to a celebration is not sent.
-    const result = await submitEventRequest(asksForOrganisation ? form : { ...form, org: '' });
+    const request = asksForOrganisation ? form : { ...form, org: '' };
+    setSent(request);
+    const result = await submitEventRequest(request);
     setStatus(OUTCOMES[result.status] ?? 'error');
   };
 
@@ -126,7 +130,7 @@ function RequestForm({ asksForOrganisation }) {
     return (
       <div className="stackd" role="status">
         <h3 ref={done} tabIndex={-1}>Request received</h3>
-        <p>Thanks, {form.name.trim().split(/\s+/)[0]}. We have your request for {longDate(form.eventDate)} and will reply within 24 hours with a menu and a quote.</p>
+        <p>Thanks, {sent.name.trim().split(/\s+/)[0]}. We have your request for {longDate(sent.eventDate)} and will reply within 24 hours with a menu and a quote.</p>
       </div>
     );
   }

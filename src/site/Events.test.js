@@ -126,6 +126,17 @@ describe('event request form', () => {
     expect(await screen.findByRole('heading', { name: 'Request received' })).toBeInTheDocument();
   });
 
+  test('thanks the sender for what was sent, even if fields change while it is on its way', async () => {
+    let finish;
+    eventsClient.submitEventRequest.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderRoute('/events');
+    fill();
+    submit();
+    fill({ Name: '', 'Event date': '' });
+    finish({ status: 'sent' });
+    expect(await screen.findByText(new RegExp(`Thanks, Ananya\\..*${longDate(EVENT_DATE)}`))).toBeInTheDocument();
+  });
+
   test('keeps the honeypot out of the accessibility tree and tab order', () => {
     renderRoute('/events');
     const trap = document.getElementById('ev-hp'); // eslint-disable-line testing-library/no-node-access
