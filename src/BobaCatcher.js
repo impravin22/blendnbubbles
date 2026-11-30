@@ -89,7 +89,7 @@ function StartScreen({ onStart, highScore }) {
   return (
     <div className="boba-screen boba-start-screen">
       <div className="boba-start-content">
-        <img src={process.env.PUBLIC_URL + '/logo.svg'} alt="BlendNBubbles" className="boba-game-logo" />
+        <img src={process.env.PUBLIC_URL + '/icon.svg'} alt="BlendNBubbles" className="boba-game-logo" />
         <h1 className="boba-game-title">Boba Catcher</h1>
         <p className="boba-game-subtitle">Catch the boba, score big!</p>
 

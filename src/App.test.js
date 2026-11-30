@@ -1,123 +1,115 @@
-import { render, screen } from '@testing-library/react';
-import App from './App';
+import { act, render, screen } from '@testing-library/react';
+import App, { isStaffPath, reload } from './App';
 import { PARTNERS, PARTNER_KINDS } from './partnerOrderData';
 
-// Smoke test: mounting <App /> exercises the react-router-dom imports
-// (BrowserRouter, Routes, Route, Link, useLocation) and the homepage render.
-test('renders the homepage hero heading', () => {
-  render(<App />);
-  expect(
-    screen.getByRole('heading', { name: /premium bubble tea in kolkata/i })
-  ).toBeInTheDocument();
+const visit = (path) => {
+  window.history.pushState({}, '', path);
+  return render(<App />);
+};
+
+// Loading each half for the first time is slow on a cold run; do it once, up front.
+beforeAll(() => Promise.all([import('./site/SiteRoutes'), import('./StaffRoutes')]), 30000);
+
+afterEach(() => {
+  window.history.pushState({}, '', '/');
+  window.localStorage.clear();
+});
+
+// Every public route through the real router, so a dropped <Route> fails here
+// and not on the live site: the release workflow only checks that files exist.
+test.each([
+  ['/', 'Every bubble tells a story'],
+  ['/menu', 'Menu'],
+  ['/order', 'Order'],
+  ['/offers', 'Same boba, smaller bill'],
+  ['/new-town', 'New Town is next'],
+  ['/story', 'From Taiwan to Kolkata'],
+  ['/events', 'We bring the counter to you'],
+  ['/boba-catcher', 'Boba Catcher'],
+  ['/visit', 'Come by for a cup'],
+  ['/no-such-page', 'This page isn’t here'],
+])('%s shows its own page', async (path, heading) => {
+  visit(path);
+  expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+});
+
+test('the old homepage contact link lands on the Visit page', async () => {
+  visit('/#contact');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Come by for a cup' })).toBeInTheDocument();
 });
 
 // The headline behaviour of the season close: /play/football serves the Hall of
-// Fame, not the shootout. Asserted through <App /> so a reverted route in the
-// router fails here rather than on the live site.
+// Fame, not the shootout.
 describe('/play/football', () => {
-  const visit = (path) => {
-    window.history.pushState({}, '', path);
-    return render(<App />);
-  };
-
-  afterEach(() => {
-    window.history.pushState({}, '', '/');
-    window.localStorage.clear();
-  });
-
-  test('serves the closed-season gate instead of the penalty shootout', () => {
+  test('serves the closed-season gate instead of the penalty shootout', async () => {
     visit('/play/football');
-
-    expect(
-      screen.getByRole('heading', { name: /the shootout is closed/i })
-    ).toBeInTheDocument();
-    // The game's own start screen would offer these; the route must not.
+    expect(await screen.findByRole('heading', { name: /the shootout is closed/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/your name/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /start|play|shoot/i })).not.toBeInTheDocument();
   });
 
-  test('reveals the Hall of Fame once the code has been accepted', () => {
+  test('reveals the Hall of Fame once the code has been accepted', async () => {
     window.localStorage.setItem('bnbHallOfFameUnlocked', 'true');
-
     visit('/play/football');
-
-    expect(screen.getByRole('tablist', { name: /ranking/i })).toBeInTheDocument();
+    expect(await screen.findByRole('tablist', { name: /ranking/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /hall of fame/i })).toBeInTheDocument();
   });
 });
 
-describe('/events', () => {
-  const visit = (path) => {
-    window.history.pushState({}, '', path);
-    return render(<App />);
-  };
+test('/reports is not on the public site: the sales dashboard is hidden', async () => {
+  visit('/reports');
+  expect(await screen.findByRole('heading', { level: 1, name: 'This page isn’t here' })).toBeInTheDocument();
+  expect(screen.queryByText(/sales dashboard|access token/i)).not.toBeInTheDocument();
+});
 
-  afterEach(() => {
-    window.history.pushState({}, '', '/');
-  });
-
-  test('serves the event request page', () => {
-    visit('/events');
-
-    expect(
-      screen.getByRole('heading', { name: /bubble tea for your big day/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /send event request/i })).toBeInTheDocument();
-  });
+test('/play still serves the full shop game', async () => {
+  visit('/play');
+  expect(await screen.findByRole('button', { name: /start game/i })).toBeInTheDocument();
 });
 
 // Partner URLs are printed on physical coupon QRs. A dropped or renamed route
 // cannot be recalled once the coupons are out, so every partner page and the
-// legacy /nail QR are asserted through <App />: mounting <PartnerOrder />
-// directly would still pass with the route deleted.
+// legacy /nail QR are asserted through <App />.
 describe('partner order routes', () => {
-  const visit = (path) => {
-    window.history.pushState({}, '', path);
-    return render(<App />);
-  };
-
-  afterEach(() => {
-    window.history.pushState({}, '', '/');
-  });
-
-  test.each(PARTNERS.map((partner) => [partner.slug, partner]))('/p/%s serves that partner\'s order page', (slug, partner) => {
+  test.each(PARTNERS.map((partner) => [partner.slug, partner]))('/p/%s serves that partner\'s order page', async (slug, partner) => {
     visit(`/p/${slug}`);
-
-    expect(screen.getByText(`For ${partner.name} clients`)).toBeInTheDocument();
-    expect(screen.getByText(`Code ${partner.code}`)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /pick your drinks/i })).toBeInTheDocument();
-
-    // The kind picks the whole hero. Asserting it from PARTNER_KINDS here
-    // covers all three kinds on every run: parlour is 3 of the 5 partners and
-    // had no assertion anywhere, so its copy could be garbled and stay green.
     const copy = PARTNER_KINDS[partner.kind];
-    expect(screen.getByRole('heading', { name: `${copy.title} ${copy.titleAccent}` })).toBeInTheDocument();
-    expect(screen.getByText(copy.lede)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: `${copy.title} ${copy.titleAccent}` })).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`^${partner.name} clients get 15% off bills of ₹199 and above with code ${partner.code}, until`))).toBeInTheDocument();
   });
 
-  test('the first nail-studio QR, /nail, lands on the Oh Nails page', () => {
+  test('the first nail-studio QR, /nail, lands on the Oh Nails page', async () => {
     visit('/nail');
-
-    expect(screen.getByText('For Oh Nails clients')).toBeInTheDocument();
-    expect(screen.getByText('Code BNB-OH-NAIL')).toBeInTheDocument();
+    expect(await screen.findByText(/^Oh Nails clients get 15% off.*BNB-OH-NAIL/)).toBeInTheDocument();
     expect(window.location.pathname).toBe('/p/oh-nails');
   });
 
-  test('an unknown partner link points people to the menu instead of a blank page', () => {
+  test('an unknown partner link points people to the menu instead of a blank page', async () => {
     visit('/p/not-a-partner');
-
-    expect(screen.getByRole('heading', { name: /this offer link isn't active/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /this offer link isn’t active/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /full menu/i })).toHaveAttribute('href', '/menu');
   });
 });
 
-test('renders router Links that resolve to the menu route', () => {
-  render(<App />);
-  // Verify react-router-dom's Link rendered a working anchor to /menu.
-  // Assert by href rather than label so the test is not brittle to multiple
-  // "... menu" CTAs sharing the same destination.
-  const menuLinks = screen
-    .getAllByRole('link')
-    .filter((link) => link.getAttribute('href') === '/menu');
-  expect(menuLinks.length).toBeGreaterThan(0);
+describe('the two halves of the site', () => {
+  test.each([
+    ['/play', true], ['/play/', true], ['/play/football', true], ['/partners', true], ['/reports', false],
+    ['/', false], ['/menu', false], ['/p/oh-nails', false], ['/boba-catcher', false], ['/played', false],
+  ])('%s: previous styles is %s', (path, expected) => {
+    expect(isStaffPath(path)).toBe(expected);
+  });
+
+  test('crossing from one half to the other loads a fresh document, so stylesheets never mix', async () => {
+    const now = jest.spyOn(reload, 'now').mockImplementation(() => {});
+    visit('/menu');
+    await screen.findByRole('heading', { level: 1, name: 'Menu' });
+    expect(now).not.toHaveBeenCalled();
+    act(() => {
+      window.history.pushState({}, '', '/play');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(now).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    now.mockRestore();
+  });
 });
