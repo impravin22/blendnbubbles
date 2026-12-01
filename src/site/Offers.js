@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { longDate } from '../longDate';
+import { LOYALTY } from '../loyaltyData';
 import { COMBOS, COMBOS_CHECKED_ON, PLATFORM_OFFERS } from '../offersData';
 import Icon from './Icon';
 import usePageMeta from './usePageMeta';
@@ -81,6 +83,10 @@ function Offers() {
           <div><h2>Combos</h2><p className="quiet">The same price at the counter, on Zomato and on Swiggy.</p></div>
           <ul>{COMBOS.map(({ id, name, price }) => <li key={id}><span>{name}</span><b>₹{price}</b></li>)}</ul>
         </div>
+        <p className="sec club-note">
+          At the counter, every ₹{LOYALTY.spend} earns {LOYALTY.earn} Bubbles towards a later drink, on bills of ₹{LOYALTY.minBill} or more.
+          {' '}<Link to="/loyalty">See the loyalty club</Link>
+        </p>
         <p className="sm quiet sec">
           {PLATFORM_OFFERS.map(({ name, checkedOn }) => `${name} offers checked on ${longDate(checkedOn)}.`).join(' ')}
           {` Combos checked on ${longDate(COMBOS_CHECKED_ON)}.`}

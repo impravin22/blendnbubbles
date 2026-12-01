@@ -2,7 +2,7 @@
 // settled so that moving to them never shows an empty frame.
 const NEXT = [
   '/site/store-day.webp', '/site/store-night.webp', '/site/cup-cold.webp', '/site/cup-hot.webp',
-  '/apps/zomato.webp', '/apps/swiggy.webp', '/apps/ownly.webp',
+  '/apps/zomato.webp', '/apps/swiggy.webp', '/apps/ownly.webp', '/apps/toing.webp',
   '/menu-photos/indian-boba-fusion.webp', '/menu-photos/taiwan-classic-boba.webp',
   '/menu-photos/thai-sunset.webp', '/menu-photos/royal-taro-mist.webp',
 ];

@@ -18,14 +18,16 @@ export const ORDER_LINKS = Object.freeze({
   swiggy: 'https://www.swiggy.com/city/kolkata/blend-n-bubbles-barrackpore-rest1401296',
   ownly: 'https://apps.apple.com/in/app/ownly-food-delivery-app/id6747476494',
   ownlyAndroid: 'https://play.google.com/store/apps/details?id=com.ownly.customer',
+  toing: 'https://www.toingit.com/',
 });
 
-// The apps PetPooja has mapped to the shop, read on 30 November 2026. Toing is
-// listed there with no brand, no menu area and no orders, so it is not here.
+// The apps that bring the shop orders in PetPooja, read on 1 December 2026. Toing
+// is Swiggy's app: its orders are counted under Swiggy in PetPooja's order reports.
 export const ORDER_APPS = Object.freeze([
   { id: 'zomato', name: 'Zomato', note: 'Offers apply on their own at checkout', action: 'Order on Zomato', link: ORDER_LINKS.zomato },
   { id: 'swiggy', name: 'Swiggy', note: 'Offer codes go in at checkout', action: 'Order on Swiggy', link: ORDER_LINKS.swiggy },
   { id: 'ownly', name: 'Ownly', note: 'Search Blend N Bubbles in the app', action: 'Get Ownly', link: ORDER_LINKS.ownly },
+  { id: 'toing', name: 'Toing', note: 'Search Blend N Bubbles in the app', action: 'Get Toing', link: ORDER_LINKS.toing },
 ]);
 
 /**

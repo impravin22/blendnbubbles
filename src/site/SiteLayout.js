@@ -14,6 +14,7 @@ import { warmImages } from './warmImages';
 export const NAV_LINKS = Object.freeze([
   { to: '/menu', label: 'Menu' },
   { to: '/offers', label: 'Offers' },
+  { to: '/loyalty', label: 'Loyalty' },
   { to: '/stores', label: 'Stores' },
   { to: '/story', label: 'Story' },
   { to: '/events', label: 'Events' },
