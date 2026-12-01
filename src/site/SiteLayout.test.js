@@ -1,5 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {
+  FACEBOOK_URL, FSSAI_LICENCE, INSTAGRAM_URL, PHONE_DISPLAY, PHONE_HREF, SHOP_ADDRESS_SHORT, SHOP_MAPS_URL, WHATSAPP_URL,
+} from '../config';
+import { HOURS_LABEL } from '../openingHours';
 import { NAV_LINKS } from './SiteLayout';
 import { renderRoute } from './testPage';
 
@@ -100,3 +104,26 @@ test.each(['/', '/menu', '/order', '/offers', '/stores', '/stores/barrackpore', 
     expect(document.title).toMatch(/Blend N Bubbles/);
   },
 );
+
+test('the footer keeps the pages, the shop and the social accounts apart', () => {
+  renderRoute('/');
+  const footer = screen.getByRole('contentinfo');
+  const link = (name) => within(footer).getByRole('link', { name });
+  const pages = within(within(footer).getByRole('navigation', { name: 'Footer' })).getAllByRole('link');
+  expect(pages.map((page) => [page.textContent, page.getAttribute('href')])).toEqual([...NAV_LINKS.map(({ to, label }) => [label, to]), ['Order', '/order']]);
+  expect(link('Blend N Bubbles, home')).toHaveAttribute('href', '/');
+  [['Instagram', INSTAGRAM_URL], ['Facebook', FACEBOOK_URL]].forEach(([name, address]) => {
+    expect(link(name)).toHaveAttribute('href', address);
+    expect(link(name)).toHaveTextContent('');
+    expect(pages).not.toContain(link(name));
+  });
+  expect(link(SHOP_ADDRESS_SHORT)).toHaveAttribute('href', SHOP_MAPS_URL);
+  expect(link(PHONE_DISPLAY)).toHaveAttribute('href', PHONE_HREF);
+  expect(link('Message us on WhatsApp')).toHaveAttribute('href', WHATSAPP_URL);
+  ['Instagram', 'Facebook', SHOP_ADDRESS_SHORT, 'Message us on WhatsApp'].forEach((name) => {
+    expect(link(name)).toHaveAttribute('target', '_blank');
+    expect(link(name)).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+  expect(footer).toHaveTextContent(`Every day, ${HOURS_LABEL}`);
+  expect(footer).toHaveTextContent(`© 2025 to 2026 Blend N Bubbles. FSSAI ${FSSAI_LICENCE}`);
+});

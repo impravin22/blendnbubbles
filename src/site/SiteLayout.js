@@ -4,7 +4,10 @@ import React, {
 import {
   Link, NavLink, Outlet, useLocation,
 } from 'react-router-dom';
-import { FACEBOOK_URL, FSSAI_LICENCE, INSTAGRAM_URL } from '../config';
+import {
+  FACEBOOK_URL, FSSAI_LICENCE, INSTAGRAM_URL, PHONE_DISPLAY, PHONE_HREF, SHOP_ADDRESS_SHORT, SHOP_MAPS_URL, WHATSAPP_URL,
+} from '../config';
+import { HOURS_LABEL } from '../openingHours';
 import { useTheme } from '../ThemeContext';
 import Icon from './Icon';
 import { Mark, Word } from './Logo';
@@ -78,22 +81,38 @@ function Header() {
   );
 }
 
+const SOCIAL = Object.freeze([
+  { icon: 'instagram', label: 'Instagram', link: INSTAGRAM_URL },
+  { icon: 'facebook', label: 'Facebook', link: FACEBOOK_URL },
+]);
+
+const FOOT_LINKS = Object.freeze([...NAV_LINKS, { to: '/order', label: 'Order' }]);
+
 function Footer() {
   return (
     <footer className="foot">
       <div className="wrap">
-        <Link to="/" aria-label="Blend N Bubbles, home"><Word /></Link>
-        <ul>
-          <li><Link to="/menu">Menu</Link></li>
-          <li><Link to="/order">Order</Link></li>
-          {NAV_LINKS.slice(1).map(({ to, label }) => <li key={to}><Link to={to}>{label}</Link></li>)}
-          <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram</a></li>
-          <li><a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Facebook</a></li>
-        </ul>
-        <small>
-          © 2025 to 2026 Blend N Bubbles. FSSAI {FSSAI_LICENCE}. New Town and cup pictures are design renders; drink
-          photos show the previous cup.
-        </small>
+        <div className="foot-who">
+          <Link className="foot-word" to="/" aria-label="Blend N Bubbles, home"><Word /></Link>
+          <p>Taiwanese bubble tea, made to order in Barrackpore.</p>
+          {/* Safari drops list semantics when list-style is none. */}
+          {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+          <ul className="foot-social" role="list">
+            {SOCIAL.map(({ icon, label, link }) => (
+              <li key={icon}><a href={link} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon name={icon} /></a></li>
+            ))}
+          </ul>
+        </div>
+        <nav aria-label="Footer">
+          <ul className="foot-links">{FOOT_LINKS.map(({ to, label }) => <li key={to}><Link to={to}>{label}</Link></li>)}</ul>
+        </nav>
+        <address className="foot-visit">
+          <p><a href={SHOP_MAPS_URL} target="_blank" rel="noopener noreferrer">{SHOP_ADDRESS_SHORT}</a></p>
+          <p>Every day, {HOURS_LABEL}</p>
+          <p><a href={PHONE_HREF}>{PHONE_DISPLAY}</a></p>
+          <p><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a></p>
+        </address>
+        <small>© 2025 to 2026 Blend N Bubbles. FSSAI {FSSAI_LICENCE}</small>
       </div>
     </footer>
   );

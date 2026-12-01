@@ -1,13 +1,8 @@
 import React from 'react';
 import { PARTS } from './mascotParts';
+import { CASE_UP, CUP_AT, GROUND, HANG } from './mascotRig';
 
 const { ball, ballAt, leafAt, armL, armR } = PARTS;
-
-// Everything stands on this point, so squashing and swaying start at the feet.
-export const GROUND = Object.freeze([ballAt[0], PARTS.box[3] - 2]);
-
-// How far the left arm hangs below the designer's pose, which held a suitcase.
-const HANG = -24;
 
 // Which pearls in the cup have a twin that rises, and which can be thrown.
 const RISING = [0, 2, 3];
@@ -35,12 +30,34 @@ function Pivot({ at, part, className, children }) {
   );
 }
 
-function Leg({ leg, part }) {
+function Leg({ leg, side }) {
   return (
-    <Joint at={leg.at} part={part}>
+    <Joint at={leg.at} part={`leg${side}`}>
       <path className="m-limb" d={leg.line} />
-      <path d={leg.foot} />
+      <Joint at={leg.ankle} part={`foot${side}`}><path d={leg.foot} /></Joint>
     </Joint>
+  );
+}
+
+function Pearls() {
+  return (
+    <>
+      {PARTS.pearls.map((pearl) => <path key={pearl} className="m-pearl" d={pearl} />)}
+      {RISING.map((index, order) => (
+        <path key={index} className="m-pearl m-rise" style={{ '--order': order }} d={PARTS.pearls[index]} />
+      ))}
+    </>
+  );
+}
+
+/** The cup alone, for when nobody holds it. */
+export function LooseCup() {
+  return (
+    <>
+      <path className="m-fill" d={PARTS.cupShape} />
+      <Pearls />
+      <path fillRule="evenodd" d={PARTS.cup} />
+    </>
   );
 }
 
@@ -49,12 +66,7 @@ function Cup() {
     <>
       <circle className="m-grip" data-part="grip" r={10} />
       <path className="m-fill" d={PARTS.cupShape} />
-      <g data-part="pearls">
-        {PARTS.pearls.map((pearl) => <path key={pearl} className="m-pearl" d={pearl} />)}
-        {RISING.map((index, order) => (
-          <path key={index} className="m-pearl m-rise" style={{ '--order': order }} d={PARTS.pearls[index]} />
-        ))}
-      </g>
+      <g data-part="pearls"><Pearls /></g>
       <path fillRule="evenodd" d={PARTS.cup} />
       {THROWN.map((index) => (
         <path key={index} className="m-pearl m-sipped" data-part={`sip${index}`} d={PARTS.pearls[index]} />
@@ -73,8 +85,9 @@ function RightArm({ isFront }) {
       {isFront ? (
         <g data-part="handR">
           <Joint at={[armR.length, 0]} turn={-armR.turn} part="cup">
-            <g className="m-tilt"><Cup /></g>
+            <g className="m-held" data-part="held"><g className="m-tilt"><Cup /></g></g>
           </Joint>
+          <Joint at={[armR.length, 0]}><circle className="m-hand" data-part="hand" r={armL.hand} /></Joint>
         </g>
       ) : <path className="m-limb" data-part="lineR" d={armR.line} />}
     </Joint>
@@ -93,22 +106,28 @@ function LeftArm() {
 function Trunk() {
   return (
     <>
-      <RightArm />
+      <Pivot at={ballAt} part="yaw"><RightArm /></Pivot>
       <path className="m-ball" d={ball} transform={move(ballAt)} />
-      <Joint at={leafAt} part="leaf">
-        <g className="m-flutter">
-          {PARTS.leafFill.map((leaf) => <path key={leaf} className="m-leaf" d={leaf} />)}
-          {PARTS.leaves.map((leaf) => <path key={leaf} fillRule="evenodd" d={leaf} />)}
-          <path className="m-stem" d="M0 -2L2.5 10" />
-        </g>
-      </Joint>
+      <Pivot at={ballAt} part="yaw">
+        <Joint at={leafAt} part="leaf">
+          <g className="m-flutter">
+            {PARTS.leafFill.map((leaf) => <path key={leaf} className="m-leaf" d={leaf} />)}
+            {PARTS.leaves.map((leaf) => <path key={leaf} fillRule="evenodd" d={leaf} />)}
+            <path className="m-stem" d="M0 -2L2.5 10" />
+          </g>
+        </Joint>
+      </Pivot>
       <Joint at={ballAt} part="face">
         {PARTS.eyes.map((eye) => <path key={eye} d={eye} />)}
         <Pivot at={PARTS.mouth} part="smile"><path d={PARTS.smile} /></Pivot>
-        {PARTS.cheeks.map((cheek) => <path key={cheek} className="m-pearl" d={cheek} />)}
+        <g data-part="cheeks">
+          {PARTS.cheeks.map((cheek) => <path key={cheek} className="m-pearl" d={cheek} />)}
+        </g>
       </Joint>
-      <LeftArm />
-      <RightArm isFront />
+      <Pivot at={ballAt} part="yaw">
+        <LeftArm />
+        <RightArm isFront />
+      </Pivot>
       {THROWN.map((index) => (
         <g key={index} className="m-thrown" data-part={`show${index}`}>
           <g data-part={`across${index}`}>
@@ -120,19 +139,41 @@ function Trunk() {
   );
 }
 
-/** The mascot, standing, with every joint free to move. */
-const MascotDrawing = React.forwardRef(function MascotDrawing(props, ref) {
+/** The suitcase on its wheels, and behind it the cup on its way in. */
+function Suitcase() {
   return (
-    <svg ref={ref} className="m-art" viewBox={PARTS.box.join(' ')} aria-hidden="true">
+    <Pivot at={ballAt} part="yaw">
+      <g className="m-thrown" data-part="flown"><g data-part="flyerX"><g transform={move(CUP_AT)}><g data-part="flyer"><LooseCup /></g></g></g></g>
+      <Joint at={PARTS.caseAt}>
+        <g className="m-case" data-part="case" style={{ transform: `translate(${CASE_UP.x}px, 0px) rotate(${CASE_UP.turn}deg) scale(1, 1)` }}>
+          <path className="m-fill" d={PARTS.caseStripes} />
+          <path fillRule="evenodd" d={PARTS.case} />
+        </g>
+      </Joint>
+    </Pivot>
+  );
+}
+
+/**
+ * The mascot, standing, with every joint free to move.
+ *
+ * @param {{hasCup: (boolean|undefined), hasCase: (boolean|undefined)}} props
+ */
+const MascotDrawing = React.forwardRef(function MascotDrawing({ hasCup = true, hasCase = false }, ref) {
+  return (
+    <svg ref={ref} className="m-art" viewBox={PARTS.box.join(' ')} data-cup={hasCup ? '' : undefined} aria-hidden="true">
       <Pivot at={GROUND} part="stage">
         <Pivot at={ballAt} part="spin">
           <Pivot at={GROUND} className="m-sway">
-            <Leg leg={PARTS.legs[0]} part="legL" />
-            <Leg leg={PARTS.legs[1]} part="legR" />
+            <Pivot at={ballAt} part="yaw">
+              <Leg leg={PARTS.legs[0]} side="L" />
+              <Leg leg={PARTS.legs[1]} side="R" />
+            </Pivot>
             <Pivot at={GROUND} part="trunk"><Trunk /></Pivot>
           </Pivot>
         </Pivot>
       </Pivot>
+      {hasCase ? <Suitcase /> : null}
     </svg>
   );
 });

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import MascotDrawing from './MascotDrawing';
-import { createDealer, createShow, keyframes, MOVE_NAMES, MOVES, PAUSE_MS } from './mascotMoves';
+import { createDealer, createMove, createShow, keyframes, MOVE_NAMES, MOVES, PAUSE_MS } from './mascotMoves';
 
 const STANDING = 'translate(0px, 0px) rotate(0deg) scale(1, 1)';
 // Parts nobody sees until a move shows them, so they may wait where they like.
@@ -92,10 +92,10 @@ describe('the show', () => {
   });
   afterEach(() => { delete Element.prototype.animate; });
 
-  function start(names = ['wave', 'hop', 'sip']) {
+  function start(names = ['wave', 'hop', 'sip'], events = {}) {
     const { container } = render(<MascotDrawing />);
     const queue = [...names];
-    return createShow(container.querySelector('svg'), () => queue.shift());
+    return createShow(container.querySelector('svg'), () => createMove(queue.shift()), events);
   }
 
   test('stands first, then plays, stands, and plays the next one', () => {
@@ -142,6 +142,40 @@ describe('the show', () => {
     show.setStill(true);
     finish();
     expect(clock().pause).toHaveBeenCalled();
+  });
+
+  test('the next piece holds before the last one lets go', () => {
+    start();
+    finish();
+    const moving = played.filter(({ id }) => id === 'mascot-wave');
+    moving.filter(({ frames }) => frames.length).forEach(({ fill }) => expect(fill).toBe('both'));
+    moving.forEach(({ cancel }) => cancel.mockImplementation(() => expect(clock().id).toBe('mascot-stand')));
+    finish();
+    moving.forEach(({ cancel }) => expect(cancel).toHaveBeenCalledTimes(1));
+  });
+
+  test('tells when a piece starts and when it ends', () => {
+    const onStart = jest.fn();
+    const onEnd = jest.fn();
+    start(['wave', 'hop'], { onStart, onEnd });
+    finish();
+    expect(onStart).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'wave' }));
+    expect(onEnd).not.toHaveBeenCalled();
+    finish();
+    expect(onEnd).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'wave' }));
+  });
+
+  test('a calm piece waits for the idle sway to pass through standing', () => {
+    const { container } = render(<MascotDrawing />);
+    container.querySelector('.m-sway').getAnimations = () => [{ currentTime: 4400, effect: { getTiming: () => ({ duration: 3400 }) } }];
+    const onStart = jest.fn();
+    createShow(container.querySelector('svg'), () => ({ ...createMove('hop'), isCalm: true }), { onStart });
+    finish();
+    expect(clock()).toMatchObject({ id: 'mascot-stand', duration: 2400 });
+    expect(onStart).not.toHaveBeenCalled();
+    finish();
+    expect(clock().id).toBe('mascot-hop');
+    expect(onStart).toHaveBeenCalledTimes(1);
   });
 
   test('ending stops everything', () => {

@@ -265,8 +265,12 @@ export function keyframes(frames) {
   const last = frames.length && frames[frames.length - 1][0] === 1 ? [] : [[1, STAND]];
   const fades = frames.some(([, pose]) => 'solid' in pose);
   return [...first, ...frames, ...last].map(([offset, pose, easing = SMOOTH]) => {
-    const { x = 0, y = 0, turn = 0, sx = 1, sy = 1, solid = 0 } = pose;
-    const frame = { offset, easing, transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${sx}, ${sy})` };
+    const { x = 0, y = 0, turn = 0, sx = 1, sy = 1, solid = 0, share } = pose;
+    // A share moves a box by part of its own width, so it holds when the page is resized.
+    const transform = share === undefined
+      ? `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${sx}, ${sy})`
+      : `translateX(${share}%)`;
+    const frame = { offset, easing, transform };
     return fades ? { ...frame, opacity: solid } : frame;
   });
 }
@@ -295,14 +299,36 @@ export function createDealer(names, random = Math.random) {
 export const PAUSE_MS = 1800;
 const FIRST_PAUSE_MS = 900;
 
+// The answer to a press while something else is playing: the story can take half a minute.
+const NOD = Object.freeze([
+  { transform: 'none', easing: RISE },
+  { transform: 'translateY(-6%)', easing: FALL },
+  { transform: 'none' },
+]);
+const NOD_MS = 420;
+
+/** One of the nine moves, ready for the show. */
+export function createMove(name) {
+  return { name, ...MOVES[name] };
+}
+
+/** How long until the idle sway next passes through the standing pose. */
+function untilCalm(root) {
+  const sway = root.querySelector('.m-sway')?.getAnimations?.()[0];
+  const { duration } = sway?.effect?.getTiming() ?? {};
+  if (!duration || sway.currentTime === null) return 0;
+  return duration - (Number(sway.currentTime) % duration);
+}
+
 /**
- * Plays move after move on a drawing, with a breath between them.
+ * Plays piece after piece on a drawing, with a breath between them.
  *
- * @param {SVGSVGElement} svg
- * @param {() => string} next Names the next move.
+ * @param {Element} root Holds every part that moves.
+ * @param {() => {name: string, length: number, parts: Object}} next Gives the next piece.
+ * @param {{onStart: (Function|undefined), onEnd: (Function|undefined)}} events Told of each piece.
  * @returns {{play: () => void, setStill: (isStill: boolean) => void, end: () => void}}
  */
-export function createShow(svg, next) {
+export function createShow(root, next, { onStart, onEnd } = {}) {
   let running = [];
   let isMoving = false;
   let isWanted = false;
@@ -311,23 +337,36 @@ export function createShow(svg, next) {
   let isOver = false;
 
   const run = (id, tracks, length, then) => {
+    const before = running;
     const parts = Object.entries(tracks).flatMap(([part, frames]) => (
-      [...svg.querySelectorAll(`[data-part="${part}"]`)].map((element) => element.animate(keyframes(frames), { duration: length, id }))
+      [...root.querySelectorAll(`[data-part="${part}"]`)].map((element) => element.animate(keyframes(frames), { duration: length, id, fill: 'both' }))
     ));
-    const clock = svg.animate([], { duration: length, id });
+    const clock = root.animate([], { duration: length, id });
     clock.onfinish = () => { if (!isOver) then(); };
     running = [...parts, clock];
+    // The last piece lets go only once this one holds, so nothing falls back between them.
+    before.forEach((animation) => animation.cancel());
     if (isStill) running.forEach((animation) => animation.pause());
   };
   const stand = (length) => {
     isMoving = false;
     run('mascot-stand', {}, length, () => perform());
   };
+  const start = (piece) => {
+    onStart?.(piece);
+    run(`mascot-${piece.name}`, piece.parts, piece.length, () => {
+      onEnd?.(piece);
+      if (isWanted) perform();
+      else stand(PAUSE_MS);
+    });
+  };
   const perform = () => {
-    const name = next();
+    const piece = next();
     isMoving = true;
     isWanted = false;
-    run(`mascot-${name}`, MOVES[name].parts, MOVES[name].length, () => (isWanted ? perform() : stand(PAUSE_MS)));
+    const wait = piece.isCalm ? untilCalm(root) : 0;
+    if (wait > 0) run('mascot-stand', {}, wait, () => start(piece));
+    else start(piece);
   };
   stand(FIRST_PAUSE_MS);
 
@@ -335,9 +374,9 @@ export function createShow(svg, next) {
     play() {
       if (isMoving) {
         isWanted = true;
+        root.querySelector('.m-play')?.animate(NOD, { duration: NOD_MS, id: 'mascot-nod' });
         return;
       }
-      running.forEach((animation) => animation.cancel());
       perform();
     },
     setStill(still) {

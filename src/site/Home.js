@@ -8,7 +8,7 @@ import { ORDER_APPS } from '../offersData';
 import BubbleCup from './BubbleCup';
 import Icon from './Icon';
 import { Lockup } from './Logo';
-import Mascot from './Mascot';
+import { MascotScene } from './Mascot';
 import ShopFront from './ShopFront';
 import { prefersStill } from './media';
 import useLogoReveal from './useLogoReveal';
@@ -74,7 +74,7 @@ function Hero({ replay }) {
           )}
         </div>
       </div>
-      <Mascot className="perch" />
+      <MascotScene />
     </div>
   );
 }
