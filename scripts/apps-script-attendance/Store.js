@@ -24,8 +24,9 @@ const ROLE_PARTNER = 'partner';
 const PIN_DIGITS = new Map([['staff', 4], ['partner', 6]]);
 const LOCK_MS = new Map([['staff', 15 * 60 * 1000], ['partner', 30 * 60 * 1000]]);
 const SESSION_MS = 10 * 60 * 1000;
-/** The cache keeps nothing longer than this. */
-const WARN_AGAIN_MS = 6 * 60 * 60 * 1000;
+/** The cache keeps nothing longer than this; the property beside it does. */
+const LONGEST_CACHE_MS = 6 * 60 * 60 * 1000;
+const WARN_AGAIN_MS = LONGEST_CACHE_MS;
 const MS_PER_SECOND = 1000;
 const OFF_WORDS = ['', 'false', 'no', 'off', '0'];
 const MAIL_NAME = 'Staff check-in';
@@ -178,18 +179,18 @@ function isInSession_(token, session, nowMs) {
   return isSessionLive_(stored, digestHex_(session), nowMs);
 }
 
-/** @return {{prefix: string, lockMs: number}} The count for PINs typed on a person's own phone. */
+/** @return {{prefix: string, lockMs: number, forgetMs: number}} The count for PINs typed on a person's own phone. */
 function phoneDoor_(caller) {
-  return { prefix: PREFIX_TRIES, lockMs: LOCK_MS.get(caller.role) };
+  return { prefix: PREFIX_TRIES, lockMs: LOCK_MS.get(caller.role), forgetMs: FORGET_TRIES_MS };
 }
 
 /**
  * The count for signing in on a new phone. It is apart, so that a stranger who
  * guesses cannot lock the phone a person already has.
- * @return {{prefix: string, lockMs: number}} The count.
+ * @return {{prefix: string, lockMs: number, forgetMs: number}} The count.
  */
 function signInDoor_() {
-  return { prefix: PREFIX_SIGN_IN_TRIES, lockMs: SIGN_IN_LOCK_MS };
+  return { prefix: PREFIX_SIGN_IN_TRIES, lockMs: SIGN_IN_LOCK_MS, forgetMs: SIGN_IN_LOCK_MS };
 }
 
 /** @return {{fails: number, lockedUntil: number}} The stricter of cache and property. */
@@ -203,7 +204,7 @@ function writeAttempts_(caller, door, attempts) {
   const key = door.prefix + keyOf_(caller);
   const text = JSON.stringify(attempts);
   writeProperty_(key, text);
-  CacheService.getScriptCache().put(key, text, door.lockMs / MS_PER_SECOND);
+  CacheService.getScriptCache().put(key, text, Math.min(door.lockMs, LONGEST_CACHE_MS) / MS_PER_SECOND);
 }
 
 /** Forgets wrong tries after a right PIN or a reset. */

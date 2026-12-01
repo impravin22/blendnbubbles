@@ -174,29 +174,63 @@ test('an unknown user and a wrong PIN look the same, and neither reads a sheet',
   assert.equal(world.ops.length, 0);
 });
 
-test('a stranger guessing PINs locks new phones for an hour, never the phone the person has', () => {
+test('a stranger guessing PINs shuts new phones for a day, never the phone the person has', () => {
   for (const [id, wrong] of [['DEMO-01', '0000'], ['P1', '000000']]) {
     const world = createWorld();
-    for (let time = 0; time < 4; time += 1) assert.equal(world.signIn(id, wrong).code, 'wrong_sign_in');
-    assert.equal(world.signIn(id, wrong).code, 'locked');
-    assert.equal(world.signIn(id).code, 'locked');
+    for (let time = 0; time < 5; time += 1) world.signIn(id, wrong);
+    assert.deepEqual(world.signIn(id), { ok: false, code: 'wrong_sign_in' });
     if (id === 'DEMO-01') assert.equal(world.tap(id, 'in').ok, true);
     else assert.equal(world.login(id).ok, true);
-    advance(world, 59);
-    assert.equal(world.signIn(id).code, 'locked');
+    advance(world, 24 * 60 - 1);
+    assert.equal(world.signIn(id).code, 'wrong_sign_in');
     advance(world, 1);
     assert.equal(world.signIn(id).ok, true);
   }
 });
 
-test('a locked sign-in is refused before the lock is taken', () => {
+test('a locked user, an unknown user and a wrong PIN get the same answer, and a locked one takes no lock', () => {
   const world = createWorld();
-  for (let time = 0; time < 5; time += 1) world.signIn('DEMO-01', '0000');
+  const answers = [];
+  for (let time = 0; time < 7; time += 1) answers.push(world.signIn('DEMO-01', '0000'));
   world.lockBusy = true;
-  assert.equal(world.signIn('DEMO-01').code, 'locked');
+  answers.push(world.signIn('DEMO-01'), world.signIn('DEMO-01', '4821', 'BNB-NOBODY'));
+  for (const answer of answers) assert.deepEqual(answer, { ok: false, code: 'wrong_sign_in' });
 });
 
-test('the shop account hears of a new phone, and of guessing a few times a day at most', () => {
+test('waiting an hour between guesses earns no more of them', () => {
+  const world = createWorld();
+  for (let hour = 0; hour < 5; hour += 1) {
+    world.signIn('DEMO-01', '0000');
+    advance(world, 61);
+  }
+  assert.equal(world.signIn('DEMO-01').code, 'wrong_sign_in');
+  assert.equal(world.tap('DEMO-01', 'in').ok, true);
+});
+
+test('a partner locked again and again on their own phone is reported a few times a day at most', () => {
+  const world = createWorld();
+  for (let round = 0; round < 3; round += 1) {
+    for (let time = 0; time < 5; time += 1) world.login('P1', '000000');
+    advance(world, 31);
+  }
+  assert.equal(world.mails.length, 1);
+});
+
+test('a new PIN opens a shut sign-in again', () => {
+  const world = createWorld();
+  for (let time = 0; time < 5; time += 1) world.signIn('DEMO-01', '0000');
+  const { pin } = world.partner('resetPin', { employee: 'DEMO-01' });
+  assert.equal(world.signIn('DEMO-01', pin).ok, true);
+});
+
+test('losing the cache does not open a shut sign-in', () => {
+  const world = createWorld();
+  for (let time = 0; time < 5; time += 1) world.signIn('DEMO-01', '0000');
+  world.cache = {};
+  assert.equal(world.signIn('DEMO-01').code, 'wrong_sign_in');
+});
+
+test('the shop account hears of a new phone, and of guessing once each time it shuts', () => {
   const world = createWorld();
   world.signIn('DEMO-01');
   assert.deepEqual([world.mails.length, world.mails[0].to], [1, OWNER]);
@@ -208,7 +242,7 @@ test('the shop account hears of a new phone, and of guessing a few times a day a
   assert.equal(world.mails.length, 2);
   assert.match(world.mails[1].body, /Five wrong PINs were typed for BNB-LEO from a phone that is not signed in/);
   assert.equal(JSON.stringify(world.mails).includes(PINS['DEMO-01']), false);
-  advance(world, 60);
+  advance(world, 24 * 60);
   for (let time = 0; time < 5; time += 1) world.signIn('DEMO-02', '0000');
   assert.equal(world.mails.length, 3);
 });

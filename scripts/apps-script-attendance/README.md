@@ -187,11 +187,12 @@ again instead.
 - PINs are salted and hashed 1,000 times. Tokens and sessions are random,
   and only their hashes are kept. All are compared in constant time.
 - Five wrong PINs on their own phone lock a member of staff for 15 minutes and a
-  partner for 30. Signing in on a new phone has its own count, locked for an hour:
+  partner for 30. Signing in on a new phone has its own count, shut for a day:
   a stranger who guesses cannot lock the phone a person already has. The shop
-  account gets an email about a partner's lock, about guessing (a few a day at
-  most) and about every new phone. An unknown user and a wrong PIN look the same.
-  Wrong tries are forgotten after a quiet hour. The count is kept in the cache and in a
+  account gets an email about a partner's lock, about guessing (once a day at
+  most) and about every new phone. An unknown user, a wrong PIN and a shut sign-in look the same;
+  a new PIN from a partner opens it again.
+  Wrong tries on a person's own phone are forgotten after a quiet hour. The count is kept in the cache and in a
   property, and the stricter one wins.
 - The salary columns are never read: not in Setup's staff table, not on the Monthly
   Summary. Month tabs and the settings above the staff table are read whole.
@@ -218,7 +219,7 @@ stored locations, leave for a past day (a partner marks it).
 
 - **A user and a PIN instead of a one-time code** for a new phone, as the owners
   asked. The price is that a 4-digit PIN can be guessed at from anywhere, slowly:
-  five tries an hour is 120 a day of 10,000, and each round is reported.
+  five tries a day of 10,000, which is years, and guessing is reported.
 - **One shared partner user** is simple. The price is that the Log cannot say which
   partner decided.
 - **Location can be faked, and needs permission.** It is a hint for a partner,

@@ -86,41 +86,41 @@ test('five wrong tries lock for fifteen minutes and the count is right on the wa
   let attempts = { fails: 0, lockedUntil: 0 };
   const left = [];
   for (let tries = 0; tries < 4; tries += 1) {
-    attempts = security.registerFailure_(attempts, start, 15 * MINUTE);
-    left.push(security.lockState_(attempts, start).triesLeft);
+    attempts = security.registerFailure_(attempts, start, 15 * MINUTE, 60 * MINUTE);
+    left.push(security.lockState_(attempts, start, 60 * MINUTE).triesLeft);
   }
   assert.deepEqual(left, [4, 3, 2, 1]);
-  attempts = security.registerFailure_(attempts, start, 15 * MINUTE);
-  assert.equal(security.lockState_(attempts, start).locked, true);
-  assert.equal(security.lockState_(attempts, start + 15 * MINUTE - 1).locked, true);
-  const after = security.lockState_(attempts, start + 15 * MINUTE);
+  attempts = security.registerFailure_(attempts, start, 15 * MINUTE, 60 * MINUTE);
+  assert.equal(security.lockState_(attempts, start, 60 * MINUTE).locked, true);
+  assert.equal(security.lockState_(attempts, start + 15 * MINUTE - 1, 60 * MINUTE).locked, true);
+  const after = security.lockState_(attempts, start + 15 * MINUTE, 60 * MINUTE);
   assert.deepEqual([after.locked, after.triesLeft], [false, 5]);
 });
 
 test('the length of the lock is the caller\'s: a partner waits thirty minutes', () => {
   const locked = security.registerFailure_({ fails: 4, lockedUntil: 0 }, 1000, 30 * MINUTE);
-  assert.equal(security.lockState_(locked, 1000 + 30 * MINUTE - 1).locked, true);
-  assert.equal(security.lockState_(locked, 1000 + 30 * MINUTE).locked, false);
+  assert.equal(security.lockState_(locked, 1000 + 30 * MINUTE - 1, 60 * MINUTE).locked, true);
+  assert.equal(security.lockState_(locked, 1000 + 30 * MINUTE, 60 * MINUTE).locked, false);
 });
 
 test('a wrong try after a lock has run out starts a fresh count', () => {
   const locked = { fails: 5, lockedUntil: 2000 };
-  const next = security.registerFailure_(locked, 3000, 15 * MINUTE);
+  const next = security.registerFailure_(locked, 3000, 15 * MINUTE, 60 * MINUTE);
   assert.deepEqual(next, { fails: 1, lockedUntil: 0, lastAt: 3000 });
 });
 
 test('wrong tries are forgotten after a quiet hour, never before', () => {
   const four = { fails: 4, lockedUntil: 0, lastAt: 1000 };
   const soon = 1000 + 60 * MINUTE - 1;
-  assert.equal(security.lockState_(four, soon).triesLeft, 1);
-  assert.equal(security.registerFailure_(four, soon, 15 * MINUTE).fails, 5);
-  assert.equal(security.lockState_(four, soon + 1).triesLeft, 5);
-  assert.equal(security.registerFailure_(four, soon + 1, 15 * MINUTE).fails, 1);
+  assert.equal(security.lockState_(four, soon, 60 * MINUTE).triesLeft, 1);
+  assert.equal(security.registerFailure_(four, soon, 15 * MINUTE, 60 * MINUTE).fails, 5);
+  assert.equal(security.lockState_(four, soon + 1, 60 * MINUTE).triesLeft, 5);
+  assert.equal(security.registerFailure_(four, soon + 1, 15 * MINUTE, 60 * MINUTE).fails, 1);
 });
 
 test('registerFailure_ does not change the record it was given', () => {
   const before = Object.freeze({ fails: 2, lockedUntil: 0 });
-  assert.equal(security.registerFailure_(before, 1, 15 * MINUTE).fails, 3);
+  assert.equal(security.registerFailure_(before, 1, 15 * MINUTE, 60 * MINUTE).fails, 3);
   assert.equal(before.fails, 2);
 });
 

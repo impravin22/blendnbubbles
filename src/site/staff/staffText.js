@@ -21,7 +21,7 @@ const REFUSALS = Object.freeze({
   not_paired: 'This phone was signed out. Ask a partner for a new PIN, then sign in again.',
   not_active: 'You are not on the staff list today. Ask a partner.',
   not_allowed: 'This phone cannot do that.',
-  wrong_sign_in: 'That user and PIN do not match. Ask a partner if you are not sure.',
+  wrong_sign_in: 'That user and PIN do not match. After five wrong tries, ask a partner for a new PIN.',
   too_many_phones: 'You are signed in on too many phones. Ask a partner to remove them.',
   session_expired: 'Signed out after ten minutes. Enter your PIN again.',
   date_past: 'Pick today or a later day.',

@@ -111,7 +111,7 @@ function dispatch_(request) {
 
 /** @return {?Object} A refusal for a locked name, found without any lock or sheet. */
 function lockedOut_(caller, door) {
-  const state = lockState_(readAttempts_(caller, door), now_().getTime());
+  const state = lockState_(readAttempts_(caller, door), now_().getTime(), door.forgetMs);
   return state.locked ? lockedRefusal_(state.lockedUntil) : null;
 }
 
@@ -141,17 +141,17 @@ function canAct_(person, batch) {
 
 /**
  * Signs a person in on a new phone. Nothing is read from the attendance sheet
- * until the PIN is right, and an unknown user looks the same as a wrong PIN.
+ * until the PIN is right, and an unknown user, a wrong PIN and a locked user all
+ * look the same.
  */
 function signIn_(request) {
   const caller = callerOfUser_(request.user);
   if (!caller) return refuse_('wrong_sign_in');
-  const lockedOut = lockedOut_(caller, signInDoor_());
-  if (lockedOut) return lockedOut;
+  if (lockedOut_(caller, signInDoor_())) return refuse_('wrong_sign_in');
   return withLock_(function () {
     const batch = newBatch_();
     const refusal = checkPin_(Object.assign({ name: '' }, caller), request.pin, batch, signInDoor_());
-    if (refusal) return refusal.code === 'locked' ? refusal : refuse_('wrong_sign_in');
+    if (refusal) return refuse_('wrong_sign_in');
     const person = personOf_(caller, batch);
     return person ? addPhone_(caller, person, batch) : refuse_('not_active');
   });
@@ -174,16 +174,16 @@ function addPhone_(caller, person, batch) {
 /** @return {?Object} Null when the PIN is right, otherwise a refusal. */
 function checkPin_(person, pin, batch, door) {
   const attempts = readAttempts_(person, door);
-  const state = lockState_(attempts, batch.nowMs);
+  const state = lockState_(attempts, batch.nowMs, door.forgetMs);
   if (state.locked) return lockedRefusal_(state.lockedUntil);
   if (!hasPin_(person)) return refuse_('no_pin');
   if (verifyPin_(pin, readProperty_(PREFIX_PIN + keyOf_(person)), digestHex_)) {
     if (attempts.fails > 0) clearAttempts_(person, door);
     return null;
   }
-  const next = registerFailure_(attempts, batch.nowMs, door.lockMs);
+  const next = registerFailure_(attempts, batch.nowMs, door.lockMs, door.forgetMs);
   writeAttempts_(person, door, next);
-  const nextState = lockState_(next, batch.nowMs);
+  const nextState = lockState_(next, batch.nowMs, door.forgetMs);
   if (!nextState.locked) return refuse_('wrong_pin', { triesLeft: nextState.triesLeft });
   tryToLog_(batch, person, ACTION_LOCKED, { note: NOTE_LOCKED });
   const isStranger = door.prefix === PREFIX_SIGN_IN_TRIES;

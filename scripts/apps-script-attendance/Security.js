@@ -17,7 +17,7 @@ const DRAW_SPACE = Math.pow(2, 32);
 
 const MAX_PHONES = new Map([['staff', 2], ['partner', 6]]);
 /** Guessing from a phone nobody has signed in on is locked for longer than a slip on one's own. */
-const SIGN_IN_LOCK_MS = 60 * 60 * 1000;
+const SIGN_IN_LOCK_MS = 24 * 60 * 60 * 1000;
 const USER_PREFIX = 'BNB-';
 /** No 0, 1, I, L or O, so a code survives being read out. */
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -256,9 +256,9 @@ function strictestAttempts_(cached, stored) {
   return { fails: worst('fails'), lockedUntil: worst('lockedUntil'), lastAt: worst('lastAt') };
 }
 
-/** @return {number} Wrong tries that still count: none after a lock or a quiet hour. */
-function liveFails_(attempts, nowMs) {
-  const isQuiet = nowMs - attempts.lastAt >= FORGET_TRIES_MS;
+/** @return {number} Wrong tries that still count: none after a lock or a long enough quiet. */
+function liveFails_(attempts, nowMs, forgetMs) {
+  const isQuiet = nowMs - attempts.lastAt >= forgetMs;
   const isLockOver = attempts.lockedUntil > 0 && nowMs >= attempts.lockedUntil;
   return isQuiet || isLockOver ? 0 : attempts.fails;
 }
@@ -267,13 +267,14 @@ function liveFails_(attempts, nowMs) {
  * Says whether a name is locked and how many tries are left.
  * @param {{fails: number, lockedUntil: number}} attempts The record.
  * @param {number} nowMs The time now.
+ * @param {number} forgetMs The quiet after which wrong tries no longer count.
  * @return {{locked: boolean, triesLeft: number, lockedUntil: number}} The state.
  */
-function lockState_(attempts, nowMs) {
+function lockState_(attempts, nowMs, forgetMs) {
   if (nowMs < attempts.lockedUntil) {
     return { locked: true, triesLeft: 0, lockedUntil: attempts.lockedUntil };
   }
-  return { locked: false, triesLeft: MAX_WRONG_TRIES - liveFails_(attempts, nowMs), lockedUntil: 0 };
+  return { locked: false, triesLeft: MAX_WRONG_TRIES - liveFails_(attempts, nowMs, forgetMs), lockedUntil: 0 };
 }
 
 /**
@@ -281,10 +282,11 @@ function lockState_(attempts, nowMs) {
  * @param {{fails: number, lockedUntil: number}} attempts The record so far.
  * @param {number} nowMs The time now.
  * @param {number} lockMs How long the last wrong try locks for.
+ * @param {number} forgetMs The quiet after which wrong tries no longer count.
  * @return {{fails: number, lockedUntil: number, lastAt: number}} A new record.
  */
-function registerFailure_(attempts, nowMs, lockMs) {
-  const fails = liveFails_(attempts, nowMs) + 1;
+function registerFailure_(attempts, nowMs, lockMs, forgetMs) {
+  const fails = liveFails_(attempts, nowMs, forgetMs) + 1;
   return { fails: fails, lockedUntil: fails >= MAX_WRONG_TRIES ? nowMs + lockMs : 0, lastAt: nowMs };
 }
 
