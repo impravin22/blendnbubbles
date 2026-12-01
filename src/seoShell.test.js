@@ -5,6 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { BAR_COLOURS } from './ThemeContext';
 import {
   DRINK_CATEGORIES, DRINK_COUNT, LIMITED_EDITION, TOPPINGS,
 } from './menuData';
@@ -50,6 +51,25 @@ test('the founding story stays factual: no students, hardship or self-praise', (
 test('sets the theme before first paint with the keys the app uses', () => {
   expect(HTML).toContain("localStorage.getItem('bnb-theme')");
   expect(HTML.indexOf('data-theme')).toBeLessThan(HTML.indexOf('rel="stylesheet"'));
+});
+
+// "only" is what keeps a browser's own forced dark mode from repainting the light theme.
+test('says it has both themes, and keeps forced dark off the light one', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'site', 'site.css'), 'utf8');
+  expect(HTML).toContain('<meta name="color-scheme" content="light dark" />');
+  expect(HTML).toMatch(/html \{[^}]*color-scheme: only light;/);
+  expect(HTML).toMatch(/html\[data-theme="dark"\] \{[^}]*color-scheme: dark;/);
+  expect(css).toMatch(/:root \{\s*color-scheme: only light;/);
+  expect(css).toMatch(/:root\[data-theme="dark"\] \{\s*color-scheme: dark;/);
+});
+
+test('colours the browser bar before first paint as the app does', () => {
+  const script = HTML.slice(0, HTML.indexOf('}(document.documentElement));'));
+  Object.entries(BAR_COLOURS).forEach(([theme, colour]) => {
+    expect(script).toContain(`${theme}: '${colour}'`);
+    expect(HTML).toContain(`<meta name="theme-color" media="(prefers-color-scheme: ${theme})" content="${colour}" />`);
+  });
+  expect(HTML.lastIndexOf('<meta name="theme-color"')).toBeLessThan(HTML.indexOf('root.setAttribute'));
 });
 
 test('every icon, share image and app icon it names exists', () => {

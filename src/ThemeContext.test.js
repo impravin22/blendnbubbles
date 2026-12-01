@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { THEME_KEY, ThemeProvider, useTheme } from './ThemeContext';
+import { BAR_COLOURS, THEME_KEY, ThemeProvider, useTheme } from './ThemeContext';
 
 function Probe() {
   const { theme, toggleTheme } = useTheme();
@@ -112,6 +112,22 @@ test('ignores a stored value that is not a theme', () => {
   window.localStorage.setItem(THEME_KEY, '"><script>alert(1)</script>');
   show();
   expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+});
+
+test('the browser bar takes the colour of the theme on show, not of the device', () => {
+  useDevice(true);
+  const bars = ['light', 'dark'].map((scheme) => {
+    const bar = document.createElement('meta');
+    bar.setAttribute('name', 'theme-color');
+    bar.setAttribute('media', `(prefers-color-scheme: ${scheme})`);
+    document.head.append(bar);
+    return bar;
+  });
+  show();
+  bars.forEach((bar) => expect(bar).toHaveAttribute('content', BAR_COLOURS.dark));
+  userEvent.click(screen.getByRole('button'));
+  bars.forEach((bar) => expect(bar).toHaveAttribute('content', BAR_COLOURS.light));
+  bars.forEach((bar) => bar.remove());
 });
 
 test('works when storage is blocked', () => {

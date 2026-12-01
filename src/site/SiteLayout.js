@@ -13,6 +13,7 @@ import Icon from './Icon';
 import { Mark, Word } from './Logo';
 import { positionOf } from './scrollMemory';
 import { warmImages } from './warmImages';
+import WhatsAppLogo from './WhatsAppLogo';
 
 export const NAV_LINKS = Object.freeze([
   { to: '/menu', label: 'Menu' },
@@ -104,13 +105,14 @@ function Footer() {
           </ul>
         </div>
         <nav aria-label="Footer">
-          <ul className="foot-links">{FOOT_LINKS.map(({ to, label }) => <li key={to}><Link to={to}>{label}</Link></li>)}</ul>
+          {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+          <ul className="foot-links" role="list">{FOOT_LINKS.map(({ to, label }) => <li key={to}><Link className="btn" to={to}>{label}</Link></li>)}</ul>
         </nav>
         <address className="foot-visit">
-          <p><a href={SHOP_MAPS_URL} target="_blank" rel="noopener noreferrer">{SHOP_ADDRESS_SHORT}</a></p>
-          <p>Every day, {HOURS_LABEL}</p>
-          <p><a href={PHONE_HREF}>{PHONE_DISPLAY}</a></p>
-          <p><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a></p>
+          <a className="btn" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><WhatsAppLogo />Message us on WhatsApp</a>
+          <a className="btn" href={PHONE_HREF}><Icon name="phone" />Call {PHONE_DISPLAY}</a>
+          <a className="btn" href={SHOP_MAPS_URL} target="_blank" rel="noopener noreferrer"><Icon name="navigation" />Get directions</a>
+          <p>{SHOP_ADDRESS_SHORT}<br />Every day, {HOURS_LABEL}</p>
         </address>
         <small>© 2025 to 2026 Blend N Bubbles. FSSAI {FSSAI_LICENCE}</small>
       </div>

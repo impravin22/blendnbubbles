@@ -9,6 +9,9 @@ export const THEME_KEY = 'bnb-theme';
 // real choice worth carrying over.
 const OLD_THEME_KEY = 'theme';
 
+// What the browser paints its own bar. public/index.html has the same two.
+export const BAR_COLOURS = Object.freeze({ light: '#f9e4db', dark: '#002727' });
+
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 function readSavedTheme() {
@@ -72,6 +75,8 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    // Each bar colour is tied to the device's setting, so a pick that differs has to replace both.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((bar) => bar.setAttribute('content', BAR_COLOURS[theme]));
   }, [theme]);
 
   const setTheme = useCallback((next) => {

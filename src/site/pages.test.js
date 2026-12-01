@@ -82,6 +82,7 @@ test('Barrackpore gives the address, phone and the hours, the same every day', (
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href') === PHONE_HREF)).toBe(true);
   expect(within(screen.getByRole('main')).getByText('Every day, 12 noon to 10 pm')).toBeInTheDocument();
   expect(screen.getByText('Open now, until 10 pm')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'WhatsApp' }).querySelector('svg')).toHaveClass('whatsapp');
 });
 
 test('New Town gives the address, no opening date and no paint colours', () => {

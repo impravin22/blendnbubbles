@@ -13,7 +13,11 @@
       gtag('config', 'G-XBVN20TKF9');
     </script>
 
-    <!-- Sets the theme before first paint, with the same keys as src/ThemeContext.js. -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9e4db" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#002727" />
+
+    <!-- Sets the theme before first paint, with the same keys and bar colours as src/ThemeContext.js. -->
     <script>
       (function (root) {
         var chosen = null;
@@ -22,13 +26,15 @@
         } catch (blocked) { /* Storage blocked: follow the device. */ }
         if (chosen !== 'light' && chosen !== 'dark') chosen = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         root.setAttribute('data-theme', chosen);
+        var bars = document.querySelectorAll('meta[name="theme-color"]');
+        for (var i = 0; i < bars.length; i += 1) bars[i].setAttribute('content', { light: '#f9e4db', dark: '#002727' }[chosen]);
       }(document.documentElement));
     </script>
 
     <!-- Colours for the moment before a page's own stylesheet arrives. -->
     <style>
-      html { background: #fffaf7; color: #002727; overflow-x: clip; }
-      html[data-theme="dark"] { background: #011b1b; color: #fbebe3; }
+      html { color-scheme: only light; background: #fffaf7; color: #002727; overflow-x: clip; }
+      html[data-theme="dark"] { color-scheme: dark; background: #011b1b; color: #fbebe3; }
       .loading, .load-failed { padding: 32px 24px; font-family: "Open Sans", system-ui, sans-serif; }
       .load-failed button { min-height: 44px; padding: 8px 24px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
       .load-failed button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -40,8 +46,6 @@
     <link rel="apple-touch-icon" sizes="192x192" href="%PUBLIC_URL%/logo192.png" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9e4db" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#002727" />
 
     <title>Blend N Bubbles | Taiwanese Bubble Tea in Barrackpore, Kolkata</title>
     <meta name="description" content="Taiwanese bubble tea in Barrackpore, Kolkata: boba milk tea, fruit tea, soda, coffee, smoothies and matcha. Order on Zomato, Swiggy, Ownly or Toing, or visit the shop on Feeder Road." />
