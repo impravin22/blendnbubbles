@@ -226,6 +226,9 @@ main:focus { outline: 0; }
 .m-shop { position: absolute; right: 32px; bottom: -2px; width: calc(var(--mascot) * 420 / 360); height: auto; overflow: visible; color: var(--perch); fill: currentColor; }
 .perch { position: absolute; right: calc(32px + var(--mascot) * (370 / 360 + var(--steps) * 0.2)); bottom: -2px; width: var(--mascot); color: var(--perch); }
 .perch.at-shop { transform: translateX(calc(var(--steps) * 20%)); }
+/* Always on its own layer. Given one only as a walk starts, Safari wipes just the
+   mascot's box and leaves the part of the suitcase outside it on the ground. */
+.scene.lively .m-walk { will-change: transform; }
 .perch .m-art, .m-shop { filter: drop-shadow(0 0 3px var(--perch-near)) drop-shadow(0 0 14px var(--perch-far)); }
 .perch .m-pearl, .m-shop .m-pearl { fill: var(--logo-bubble); }
 .perch .m-pause { left: calc(100% + var(--mascot) * (370 / 360 + var(--steps) * 0.2) + 4px); color: var(--ink-2); }
