@@ -1,6 +1,6 @@
 {
   "name": "blend-n-bubbles",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "homepage": "https://blendnbubbles.com",
   "dependencies": {
@@ -27,7 +27,7 @@
     "deploy": "gh-pages -d build",
     "start": "react-scripts start",
     "build": "GENERATE_SOURCEMAP=false react-scripts build && npm run postbuild",
-    "postbuild": "cd build && mkdir -p menu order loyalty story new-town visit stores stores/barrackpore stores/new-town boba-catcher play play/football offers events partners nail && cp index.html order/index.html && cp index.html loyalty/index.html && cp index.html new-town/index.html && cp index.html visit/index.html && cp index.html stores/index.html && cp index.html stores/barrackpore/index.html && cp index.html stores/new-town/index.html && cp index.html boba-catcher/index.html && cp index.html menu/index.html && cp index.html story/index.html && cp index.html play/index.html && cp index.html play/football/index.html && cp index.html offers/index.html && cp index.html events/index.html && cp index.html partners/index.html && cp index.html nail/index.html && node ../scripts/partner-pages.js",
+    "postbuild": "cd build && mkdir -p menu order loyalty story new-town visit stores stores/barrackpore stores/new-town boba-catcher play play/football offers events partners nail staff && cp index.html staff/index.html && cp index.html order/index.html && cp index.html loyalty/index.html && cp index.html new-town/index.html && cp index.html visit/index.html && cp index.html stores/index.html && cp index.html stores/barrackpore/index.html && cp index.html stores/new-town/index.html && cp index.html boba-catcher/index.html && cp index.html menu/index.html && cp index.html story/index.html && cp index.html play/index.html && cp index.html play/football/index.html && cp index.html offers/index.html && cp index.html events/index.html && cp index.html partners/index.html && cp index.html nail/index.html && node ../scripts/partner-pages.js",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

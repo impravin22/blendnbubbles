@@ -16,3 +16,5 @@ export const INSTAGRAM_URL = 'https://www.instagram.com/blendnbubbles';
 export const FACEBOOK_URL = 'https://www.facebook.com/share/168pyB8Bbb/';
 export const FSSAI_LICENCE = '12825999000080';
 export const SITE_URL = 'https://blendnbubbles.com';
+// The shop on Google Maps; public/index.html gives search engines the same place.
+export const SHOP_POSITION = Object.freeze({ latitude: 22.7579739, longitude: 88.3688296 });
