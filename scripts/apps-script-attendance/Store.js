@@ -248,7 +248,7 @@ function sendMail_(recipients, subject, body) {
   MailApp.sendEmail({ to: recipients.join(','), subject: subject, body: body, name: MAIL_NAME });
 }
 
-/** Sends one message to the script's owner. */
+/** Sends one message to the script owner. */
 function mailOwner_(subject, body) {
   sendMail_([Session.getEffectiveUser().getEmail()], subject, body);
 }
@@ -263,12 +263,12 @@ function noteFailure_(error) {
 }
 
 /**
- * Stops anyone but the script's owner in the script editor. An anonymous visitor
+ * Stops anyone but the script owner in the script editor. An anonymous visitor
  * has no address, so this fails closed.
  */
 function requireOwner_() {
   const active = Session.getActiveUser().getEmail();
   if (!constantTimeEquals_(active, Session.getEffectiveUser().getEmail())) {
-    throw new Error('Only the script's owner can run this, from the script editor.');
+    throw new Error('Only the script owner can run this, from the script editor.');
   }
 }

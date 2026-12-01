@@ -1,6 +1,6 @@
 /**
- * Setup: what is run in the script editor, signed in as the script's owner. Each
- * function refuses everyone else. PINs are only ever emailed to the script's owner:
+ * Setup: what is run in the script editor, signed in as the script owner. Each
+ * function refuses everyone else. PINs are only ever emailed to the script owner:
  * the editor's log is kept, so it is no place for one.
  *
  * The Run button cannot pass an argument, so functions about one partner take
@@ -17,7 +17,7 @@ const NIGHT_HANDLER = 'nightly';
 const NIGHT_HOUR = 22;
 const NIGHT_MINUTE = 30;
 
-/** Makes the Log spreadsheet in the script's owner. */
+/** Makes the Log spreadsheet in the script owner. */
 function createLog() {
   requireOwner_();
   if (String(readProperty_(PROP_LOG_ID) || '').trim() !== '') {
@@ -42,7 +42,7 @@ function prepareTab_(sheet, headers, textBlocks) {
   sheet.setFrozenRows(1);
 }
 
-/** Emails the script's owner a PIN for every active member of staff without one. */
+/** Emails the script owner a PIN for every active member of staff without one. */
 function issuePins() {
   requireOwner_();
   givePins_(readStaff_().filter(function (person) {
@@ -50,7 +50,7 @@ function issuePins() {
   }));
 }
 
-/** Emails the script's owner a PIN for every partner without one. */
+/** Emails the script owner a PIN for every partner without one. */
 function issuePartnerPins() {
   requireOwner_();
   givePins_(partnerCallers_().filter(function (partner) { return !hasPin_(partner); }));
@@ -80,7 +80,7 @@ function givePins_(people) {
   const lines = people.map(function (person, index) { return nameLine_(person) + 'user ' + userOf_(person) + ', PIN ' + pins[index]; });
   mailOwner_('Check-in users and PINs', lines.concat('', 'Tell each person theirs, then delete this email and empty the bin.').join('\n'));
   people.forEach(function (person, index) { storePin_(person, pins[index]); });
-  Logger.log('PINs sent to the script's owner: ' + people.length);
+  Logger.log('PINs sent to the script owner: ' + people.length);
 }
 
 /** @return {string} The start of a line about a person. */

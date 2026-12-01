@@ -10,7 +10,7 @@ const KIND_WORDS = new Map([
 ]);
 
 /**
- * Runs the evening check. Installed by installTrigger; the script's owner may
+ * Runs the evening check. Installed by installTrigger; the script owner may
  * also run it from the editor.
  * @param {Object=} event The time event.
  */

@@ -192,7 +192,7 @@ function checkPin_(person, pin, batch, door) {
   return lockedRefusal_(nextState.lockedUntil);
 }
 
-/** Tells the script's owner that someone is guessing a PIN, a few times a day at most. */
+/** Tells the script owner that someone is guessing a PIN, a few times a day at most. */
 function warnOfLock_(person, batch, isStranger) {
   if (!isWarningDue_(person)) return;
   const place = isStranger ? ' from a phone that is not signed in' : ' on their own phone';
@@ -200,7 +200,7 @@ function warnOfLock_(person, batch, isStranger) {
     '. If that was not them, give them a new PIN.');
 }
 
-/** Sends the script's owner a message whose failure must not undo anything. */
+/** Sends the script owner a message whose failure must not undo anything. */
 function tryToMail_(subject, body) {
   try {
     mailOwner_(subject, body);
