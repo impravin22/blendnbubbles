@@ -127,7 +127,8 @@ function userOf_(person) {
   const given = readProperty_(PREFIX_USER + keyOf_(person));
   if (given) return given;
   const users = usersByCaller_();
-  const taken = Object.keys(users).map(function (key) { return users[key]; });
+  const taken = Object.keys(users).map(function (key) { return users[key]; })
+    .concat(partners_().map(function (partner) { return partner.id.toUpperCase(); }));
   const user = person.role === ROLE_PARTNER ? person.id.toUpperCase() : userNameFor_(person.name, person.id, taken);
   writeProperty_(PREFIX_USER + keyOf_(person), user);
   return user;
@@ -148,6 +149,26 @@ function storePin_(caller, pin) {
   writeProperty_(PREFIX_PIN + keyOf_(caller), makePinRecord_(pin, randomHex_(), digestHex_));
   clearAttempts_(caller, phoneDoor_(caller));
   clearAttempts_(caller, signInDoor_());
+}
+
+/** Forgets everything kept about a caller who may no longer sign in, the user name too. */
+function forgetCaller_(caller) {
+  removePhones_(caller);
+  deleteProperty_(PREFIX_USER + keyOf_(caller));
+  clearAttempts_(caller, phoneDoor_(caller));
+  clearAttempts_(caller, signInDoor_());
+}
+
+/** @return {Array<{role: string, id: string}>} Everyone with a user name, a PIN or a phone. */
+function knownCallers_() {
+  const prefixes = [PREFIX_USER, PREFIX_PIN, PREFIX_PHONES];
+  const keys = Object.keys(PropertiesService.getScriptProperties().getProperties());
+  const names = prefixes.reduce(function (all, prefix) {
+    return all.concat(keys.filter(function (key) { return key.indexOf(prefix) === 0; })
+      .map(function (key) { return key.slice(prefix.length); }));
+  }, []);
+  return names.filter(function (name, index) { return names.indexOf(name) === index; })
+    .map(parseCaller_).filter(function (caller) { return caller !== null; });
 }
 
 /** @return {number} How many phones were cut off. */

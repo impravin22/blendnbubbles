@@ -36,7 +36,8 @@ The screens live on the website and use the API below.
 - Approves a worked weekly off as WW, which gives a day back, or as P when the day
   off was moved inside the week (Policy 2); then marks W on the day taken.
 - Gives staff new PINs, and signs out staff phones, which also ends the PIN.
-- Cannot turn an absence into paid leave afterwards (Policy 6).
+- Cannot turn an absence into paid leave in one step (Policy 6); each change is in
+  the Log.
 
 **Every evening, about 22:30**, blank cells get the default: H on a shop
 holiday, W on the weekly off, otherwise P. The Log calls these "default". One
@@ -115,8 +116,10 @@ counts only) and the trigger id. Leave those alone.
 | `resetPartnerPin` | New PIN for one partner, and unlocks them |
 | `revokePartnerPhones` | Signs out all phones of one partner and ends the PIN |
 
-When someone leaves, run `revokePhones` for them from the website. A partner who
-leaves: take them off `PARTNERS`, then run `revokePartnerPhones`.
+When someone leaves, sign out their phones from the website, then set their Status
+on Setup. A partner who leaves: take them off `PARTNERS`, then run
+`revokePartnerPhones`. The evening check also signs out anyone who is no longer
+on either list. Never give an old Employee ID to a new person.
 
 ## Try it safely
 
@@ -190,8 +193,9 @@ again instead.
   partner for 30. Signing in on a new phone has its own count, shut for a day:
   a stranger who guesses cannot lock the phone a person already has. The shop
   account gets an email about a partner's lock, about guessing (once a day at
-  most) and about every new phone. An unknown user, a wrong PIN and a shut sign-in look the same;
-  a new PIN from a partner opens it again.
+  most) and about every new phone. An unknown user, a wrong PIN and a shut
+  sign-in say the same, though how long they take may differ; a new PIN from a
+  partner opens it again.
   Wrong tries on a person's own phone are forgotten after a quiet hour. The count is kept in the cache and in a
   property, and the stricter one wins.
 - The salary columns are never read: not in Setup's staff table, not on the Monthly
@@ -242,6 +246,11 @@ stored locations, leave for a past day (a partner marks it).
   account signed in on a phone staff use.
 - Someone can lend a phone and a PIN. Anyone holding a signed-in phone can lock its
   owner out for a while.
+- Anyone who knows a user name can shut its sign-in on new phones for a day with
+  five wrong PINs. Phones already signed in are not touched. A partner's New PIN
+  opens it; sign in straight away.
+- A sign-in whose answer is lost takes up a phone place: sign out the phones and
+  give a new PIN.
 - The first tap of a kind counts. An "in" sent from the bus stays "away", and
   "I'm leaving" by mistake stays. Leaving after midnight counts for the next day.
 - The evening check runs within about 15 minutes of 22:30, so a later check-out

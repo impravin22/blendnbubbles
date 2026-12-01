@@ -47,6 +47,7 @@ function runNight_() {
     return buildNightEmail_(batch.today, { byDefault: [], awayTaps: [], noOut: [], waiting: [], problems: [tellable_(error)] }, batch.isTrial);
   }
   const filled = fillDay_(batch, taps);
+  if (filled.people.length > 0) forgetLeavers_(batch, filled.people);
   return buildNightEmail_(batch.today, {
     byDefault: filled.byDefault,
     awayTaps: filled.awayTaps,
@@ -68,23 +69,39 @@ function requestText_(entry) {
   return entry.name + ', ' + KIND_WORDS.get(entry.kind) + ', ' + dates;
 }
 
-/** @return {{byDefault: Array<string>, awayTaps: Array<string>, problems: Array<string>}} What filling today did. */
+/** @return {{people: Array<Object>, byDefault: Array<string>, awayTaps: Array<string>, problems: Array<string>}} What filling today did. */
 function fillDay_(batch, taps) {
   let people;
   try {
     people = batch.staff();
   } catch (error) {
-    return { byDefault: [], awayTaps: [], problems: [tellable_(error)] };
+    return { people: [], byDefault: [], awayTaps: [], problems: [tellable_(error)] };
   }
   const results = peopleOn_(people, batch.today.dateKey).map(function (person) {
     return fillPerson_(batch, person, taps);
   });
   const problems = staffProblems_(people).concat(results.map(function (result) { return result.problem; }));
   return {
+    people: people,
     byDefault: results.filter(function (result) { return result.isByDefault; }).map(function (result) { return result.name; }),
     awayTaps: results.map(function (result) { return result.away; }).filter(function (text) { return text !== ''; }),
     problems: problems.filter(function (text, index) { return text !== '' && problems.indexOf(text) === index; }),
   };
+}
+
+/**
+ * Signs out anyone who has left, so a phone or PIN never outlives its person.
+ * Not run when the staff table could not be read or is empty.
+ */
+function forgetLeavers_(batch, people) {
+  const staffIds = people.filter(function (person) { return person.isActive; }).map(function (person) { return person.id; });
+  const partnerIds = partners_().map(function (partner) { return partner.id; });
+  knownCallers_().filter(function (caller) {
+    return (caller.role === ROLE_PARTNER ? partnerIds : staffIds).indexOf(caller.id) === -1;
+  }).forEach(function (caller) {
+    forgetCaller_(caller);
+    tryToLog_(batch, { id: caller.id, name: '' }, ACTION_REVOKED, { note: 'Not on the list any more' });
+  });
 }
 
 /** @return {{name: string, isByDefault: boolean, away: string, problem: string}} One person today. */

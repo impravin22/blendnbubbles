@@ -202,4 +202,6 @@ test('userNameFor_ is BNB- and a first name, or the id when that is taken or can
   assert.equal(security.userNameFor_('Tara Cup', 'BB-04', ['BNB-TARA']), 'BNB-BB-04');
   assert.equal(security.userNameFor_('टारा', 'BB 05', []), 'BNB-BB-05');
   assert.equal(security.userNameFor_("O'Neil Z", 'BB-06', []), 'BNB-O-NEIL');
+  assert.equal(security.userNameFor_('Tara', 'BB-04', ['BNB-TARA', 'BNB-BB-04']), 'BNB-BB-04-2');
+  assert.equal(security.userNameFor_('A'.repeat(60), 'BB-07', []).length, 34);
 });

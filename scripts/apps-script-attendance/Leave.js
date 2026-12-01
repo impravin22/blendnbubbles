@@ -16,7 +16,8 @@ function approveRequest_(request, partner, batch) {
     return refuse_('already_decided', { state: entry.status });
   }
   const code = request.code || usual;
-  if (entry.status === STATUS_APPROVED) return approvedAnswer_(batch, entry, code, [], true);
+  // What was written, whatever is asked for now: a repeat changes nothing.
+  if (entry.status === STATUS_APPROVED) return approvedAnswer_(batch, entry, entry.written.split(' ')[0], [], true);
   const person = personFor_(batch.staff(), entry.id, span.from);
   const days = daysToMark_(batch, person, entry.kind, span);
   const refusal = spanRefusal_(batch, entry.kind, days) || conflictRefusal_(batch, person, days, code);

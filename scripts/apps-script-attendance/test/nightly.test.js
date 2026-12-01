@@ -262,3 +262,33 @@ test('a day a partner has already marked is not reported as away', () => {
   world.night();
   assert.doesNotMatch(world.mails.map((mail) => mail.body).join(), /away from the shop/);
 });
+
+test('the evening check signs out anyone who has left, and nobody else', () => {
+  const world = createWorld({ staff: STAFF.map((person, index) => ({ ...person, status: index === 0 ? 'Left' : person.status })), props: { PARTNERS: 'P2=Second Partner' } });
+  world.later('2026-12-03T17:00:00Z');
+  world.night();
+  const kept = Object.keys(world.props).filter((key) => /^(USER|PIN|PHONES|TRY|SIGN)_/.test(key));
+  assert.deepEqual(kept.filter((key) => /DEMO-01|partner:P1$/.test(key)), []);
+  for (const id of ['DEMO-02', 'DEMO-03']) assert.equal(world.me(id).ok, true, id);
+  assert.equal(world.login('P2').ok, true);
+  assert.deepEqual(world.logRows().filter((row) => row.action === 'phones removed').map((row) => row.id).sort(), ['DEMO-01', 'P1']);
+});
+
+test('a staff table that is empty or cannot be read signs nobody out', () => {
+  for (const spoil of [(world) => { world.tab('Setup').name = 'Other'; }, (world) => { world.tab('Setup').grid = world.tab('Setup').grid.slice(0, 6); }]) {
+    const world = createWorld();
+    spoil(world);
+    const before = Object.keys(world.props).sort();
+    world.later('2026-12-03T17:00:00Z');
+    world.night();
+    assert.deepEqual(Object.keys(world.props).sort(), before);
+  }
+});
+
+test('a new person on a reused row gets no old phone or user', () => {
+  const left = createWorld({ staff: STAFF.map((person, index) => ({ ...person, status: index === 0 ? 'Left' : person.status })) });
+  left.later('2026-12-03T17:00:00Z');
+  left.night();
+  assert.equal(left.me('DEMO-01').code, 'not_paired');
+  assert.equal(left.props['USER_staff:DEMO-01'], undefined);
+});

@@ -421,3 +421,19 @@ test('signing out ends the session on the script', () => {
   assert.deepEqual(world.partner('signOut', {}, { session }), { ok: true });
   assert.equal(world.partner('day', { date: '2026-12-03' }, { session }).code, 'session_expired');
 });
+
+test('a user without a PIN is refused before the lock is taken', () => {
+  const world = createWorld();
+  delete world.props['PIN_staff:DEMO-01'];
+  world.lockBusy = true;
+  assert.equal(world.signIn('DEMO-01').code, 'wrong_sign_in');
+});
+
+test('a member of staff never gets a user that belongs to a partner', () => {
+  const world = createWorld({ props: { PARTNERS: 'BNB-LEO=Partners' } });
+  delete world.props['USER_staff:DEMO-02'];
+  world.asOwner();
+  delete world.props['PIN_staff:DEMO-02'];
+  world.app.issuePins();
+  assert.equal(world.props['USER_staff:DEMO-02'], 'BNB-DEMO-02');
+});

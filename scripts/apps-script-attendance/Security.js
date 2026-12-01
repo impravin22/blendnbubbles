@@ -19,6 +19,8 @@ const MAX_PHONES = new Map([['staff', 2], ['partner', 6]]);
 /** Guessing from a phone nobody has signed in on is locked for longer than a slip on one's own. */
 const SIGN_IN_LOCK_MS = 24 * 60 * 60 * 1000;
 const USER_PREFIX = 'BNB-';
+/** Short enough that the whole name still fits what may be typed. */
+const MAX_USER_NAME = 30;
 /** No 0, 1, I, L or O, so a code survives being read out. */
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 8;
@@ -151,9 +153,14 @@ function pinFromHex_(hex, digits) {
  * @return {string} A user name.
  */
 function userNameFor_(name, id, taken) {
-  const plain = function (text) { return String(text).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };
-  const first = USER_PREFIX + plain(String(name).trim().split(/\s+/)[0]);
-  return first !== USER_PREFIX && taken.indexOf(first) === -1 ? first : USER_PREFIX + plain(id);
+  const plain = function (text) {
+    return String(text).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, MAX_USER_NAME);
+  };
+  const names = [plain(String(name).trim().split(/\s+/)[0]), plain(id), plain(id) + '-2', plain(id) + '-3'];
+  const free = names.map(function (one) { return USER_PREFIX + one; }).find(function (user) {
+    return user !== USER_PREFIX && taken.indexOf(user) === -1;
+  });
+  return free || USER_PREFIX + plain(id);
 }
 
 /**

@@ -147,7 +147,8 @@ function canAct_(person, batch) {
 function signIn_(request) {
   const caller = callerOfUser_(request.user);
   if (!caller) return refuse_('wrong_sign_in');
-  if (lockedOut_(caller, signInDoor_())) return refuse_('wrong_sign_in');
+  // Before the lock, so nobody can hold it with a name that cannot sign in anyway.
+  if (!hasPin_(caller) || lockedOut_(caller, signInDoor_())) return refuse_('wrong_sign_in');
   return withLock_(function () {
     const batch = newBatch_();
     const refusal = checkPin_(Object.assign({ name: '' }, caller), request.pin, batch, signInDoor_());

@@ -301,3 +301,12 @@ test('leave cannot be approved as P or WW', () => {
   const { request } = world.ask('DEMO-01', { kind: 'leave', from: '2026-12-10', to: '2026-12-10' });
   for (const code of ['P', 'WW']) assert.equal(world.partner('approve', { scope: 'request', request, code }).code, 'bad_request');
 });
+
+test('approving again with another code says what was written', () => {
+  const world = createWorld({ now: '2026-12-01T06:30:00Z' });
+  world.tap('DEMO-01', 'in');
+  const { request } = world.requests()[0];
+  world.partner('approve', { scope: 'request', request });
+  const again = world.partner('approve', { scope: 'request', request, code: 'P' });
+  assert.deepEqual([again.code, again.isRepeat, world.mark('Dec', 'Tara Moon', 1)], ['WW', true, 'WW']);
+});
