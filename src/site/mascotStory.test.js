@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { render } from '@testing-library/react';
 import MascotDrawing from './MascotDrawing';
 import MascotShop from './MascotShop';
@@ -141,4 +143,12 @@ describe('walking', () => {
     const still = walkPose(1.5).poses[0];
     expect(poses[0].leg.y).toBeLessThan(still.leg.y - 10);
   });
+});
+
+// jsdom paints nothing, so this holds the rule itself. The suitcase stands partly
+// outside the mascot's box, and Safari leaves that part behind when the box is
+// given a layer only as the walk starts.
+test('the mascot that walks keeps a layer of its own', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'site.css'), 'utf8');
+  expect(css).toMatch(/\.scene\.lively \.m-walk \{[^}]*will-change: transform;/);
 });
