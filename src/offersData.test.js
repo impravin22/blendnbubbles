@@ -83,8 +83,8 @@ describe('the Swiggy line-up as read from the partner portal on 30 November 2026
 });
 
 describe('ordering apps', () => {
-  it('lists the three apps PetPooja has mapped to the shop, and not Toing', () => {
-    expect(ORDER_APPS.map((app) => app.id)).toEqual(['zomato', 'swiggy', 'ownly']);
+  it('lists the four apps that bring the shop orders', () => {
+    expect(ORDER_APPS.map((app) => app.id)).toEqual(['zomato', 'swiggy', 'ownly', 'toing']);
     ORDER_APPS.forEach(({ id, link }) => {
       expect(link).toBe(ORDER_LINKS[id]);
       expect(link).toMatch(/^https:\/\//);

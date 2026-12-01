@@ -56,12 +56,12 @@ test('every icon, share image and app icon it names exists', () => {
   const names = [...HTML.matchAll(/(?:%PUBLIC_URL%|https:\/\/blendnbubbles\.com)\/([\w-]+\.(?:svg|png|json))/g)].map((match) => match[1]);
   expect(names.length).toBeGreaterThan(3);
   names.forEach((name) => expect(fs.existsSync(path.join(PUBLIC, name))).toBe(true));
-  ['zomato', 'swiggy', 'ownly'].forEach((app) => expect(fs.existsSync(path.join(PUBLIC, 'apps', `${app}.webp`))).toBe(true));
+  ['zomato', 'swiggy', 'ownly', 'toing'].forEach((app) => expect(fs.existsSync(path.join(PUBLIC, 'apps', `${app}.webp`))).toBe(true));
 });
 
 test('the build publishes a page for every public route', () => {
   const { scripts } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  ['menu', 'order', 'offers', 'new-town', 'story', 'events', 'visit', 'stores', 'stores/barrackpore', 'stores/new-town', 'boba-catcher', 'play', 'partners', 'nail'].forEach((route) => {
+  ['menu', 'order', 'offers', 'loyalty', 'new-town', 'story', 'events', 'visit', 'stores', 'stores/barrackpore', 'stores/new-town', 'boba-catcher', 'play', 'partners', 'nail'].forEach((route) => {
     expect(scripts.postbuild).toContain(`cp index.html ${route}/index.html`);
     expect(scripts.postbuild).toMatch(new RegExp(`mkdir -p [^&]*\\b${route}\\b`));
   });
@@ -69,7 +69,7 @@ test('the build publishes a page for every public route', () => {
 });
 
 describe('search engines are sent to pages that exist', () => {
-  const PAGES = ['', '/menu', '/order', '/offers', '/stores', '/stores/barrackpore', '/stores/new-town', '/story', '/events', '/boba-catcher'];
+  const PAGES = ['', '/menu', '/order', '/offers', '/loyalty', '/stores', '/stores/barrackpore', '/stores/new-town', '/story', '/events', '/boba-catcher'];
   const pathOf = (url) => new URL(url).pathname.replace(/\/$/, '');
 
   test('the sitemap lists every public page and nothing that has moved', () => {

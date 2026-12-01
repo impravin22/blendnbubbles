@@ -2,8 +2,10 @@ import React, { useEffect, useRef } from 'react';
 import {
   Link, Navigate, useLocation, useNavigate,
 } from 'react-router-dom';
+import { LOYALTY } from '../loyaltyData';
 import { DRINK_COUNT } from '../menuData';
 import { ORDER_APPS } from '../offersData';
+import BubbleCup from './BubbleCup';
 import Icon from './Icon';
 import { Lockup } from './Logo';
 import Mascot from './Mascot';
@@ -124,6 +126,14 @@ function Doors() {
           <Go>Pick an app</Go>
         </div>
       </Link>
+      <Link className="door door-loyalty" to="/loyalty">
+        <div className="say">
+          <h2>Drinks that earn drinks</h2>
+          <p className="quiet">{LOYALTY.earn} Bubbles for every ₹{LOYALTY.spend}, on bills of ₹{LOYALTY.minBill} or more. Each is ₹{LOYALTY.value} off a later drink.</p>
+          <Go>See how it works</Go>
+        </div>
+        <BubbleCup count={LOYALTY.minToSpend} />
+      </Link>
     </div>
   );
 }
@@ -140,7 +150,7 @@ function Home() {
 
   usePageMeta({
     title: 'Blend N Bubbles | Taiwanese Bubble Tea in Barrackpore, Kolkata',
-    description: 'Taiwanese bubble tea in Barrackpore, Kolkata: boba milk tea, fruit tea, soda, coffee, smoothies and matcha. Order on Zomato, Swiggy or Ownly, or visit the shop on Feeder Road.',
+    description: 'Taiwanese bubble tea in Barrackpore, Kolkata: boba milk tea, fruit tea, soda, coffee, smoothies and matcha. Order on Zomato, Swiggy, Ownly or Toing, or visit the shop on Feeder Road.',
     path: '',
   });
   if (hash === OLD_CONTACT_HASH) {

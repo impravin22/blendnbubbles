@@ -6,6 +6,7 @@ import Barrackpore from './Barrackpore';
 import BobaTaste from './BobaTaste';
 import Events from './Events';
 import Home from './Home';
+import Loyalty from './Loyalty';
 import Menu from './Menu';
 import NewTown from './NewTown';
 import NotFound from './NotFound';
@@ -27,6 +28,7 @@ function SiteRoutes() {
         <Route path="/menu" element={<Menu />} />
         <Route path="/order" element={<Order />} />
         <Route path="/offers" element={<Offers />} />
+        <Route path="/loyalty" element={<Loyalty />} />
         <Route path="/story" element={<Story />} />
         <Route path="/events" element={<Events />} />
         <Route path="/boba-catcher" element={<BobaTaste />} />
