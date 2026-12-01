@@ -9,6 +9,7 @@ import { JOIN_STEPS, RULES } from '../loyaltyData';
 import { MOMENTS } from '../momentsData';
 import { ORDER_APPS } from '../offersData';
 import { STORES } from '../storesData';
+import { createJourney } from './mascotStory';
 import Icon from './Icon';
 import { renderRoute } from './testPage';
 
@@ -79,7 +80,7 @@ test('Barrackpore gives the address, phone and the hours, the same every day', (
   renderRoute('/stores/barrackpore');
   expect(screen.getByText(SHOP_ADDRESS)).toBeInTheDocument();
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href') === PHONE_HREF)).toBe(true);
-  expect(screen.getByText('Every day, 12 noon to 10 pm')).toBeInTheDocument();
+  expect(within(screen.getByRole('main')).getByText('Every day, 12 noon to 10 pm')).toBeInTheDocument();
   expect(screen.getByText('Open now, until 10 pm')).toBeInTheDocument();
 });
 
@@ -123,17 +124,18 @@ test('Events shows what the shop has run, with its own posts', () => {
 
 test('the mascot is on Home and New Town, once each', () => {
   const mascot = () => screen.getAllByRole('button', { name: /mascot, a smiling fruit/ });
-  const { unmount } = renderRoute('/');
+  const { container, unmount } = renderRoute('/');
   expect(mascot()).toHaveLength(1);
+  expect(container.querySelectorAll('.m-shop, .m-case')).toHaveLength(2);
   unmount();
-  renderRoute('/stores/new-town');
+  const newTown = renderRoute('/stores/new-town').container;
   expect(mascot()).toHaveLength(1);
+  expect(newTown.querySelectorAll('.m-shop, .m-case')).toHaveLength(0);
 });
 
 test('the mascot moves until it is paused, and again after', () => {
   const { container } = renderRoute('/');
-  const mascot = container.querySelector('.mascot');
-  expect(mascot).toHaveClass('lively');
+  const mascot = container.querySelector('.lively');
   expect(mascot).not.toHaveAttribute('data-still');
   const pause = screen.getByRole('button', { name: 'Pause the mascot' });
   userEvent.click(pause);
@@ -141,6 +143,11 @@ test('the mascot moves until it is paused, and again after', () => {
   expect(pause).toHaveAccessibleName('Let the mascot move');
   userEvent.click(pause);
   expect(mascot).not.toHaveAttribute('data-still');
+});
+
+test('a browser that cannot play the story shows the mascot with its cup', () => {
+  const { container } = renderRoute('/');
+  expect(container.querySelector('.m-art')).toHaveAttribute('data-cup');
 });
 
 describe('the mascot with animations', () => {
@@ -151,7 +158,7 @@ describe('the mascot with animations', () => {
   beforeEach(() => {
     made = [];
     Element.prototype.animate = jest.fn((frames, options) => {
-      const animation = { id: options.id, pause: jest.fn(), play: jest.fn(), cancel: jest.fn() };
+      const animation = { id: options.id, duration: options.duration, isClock: frames.length === 0, pause: jest.fn(), play: jest.fn(), cancel: jest.fn() };
       made.push(animation);
       return animation;
     });
@@ -165,6 +172,111 @@ describe('the mascot with animations', () => {
   const pauseButton = () => screen.getByRole('button', { name: 'Pause the mascot' });
   const resumeButton = () => screen.getByRole('button', { name: 'Let the mascot move' });
   const running = () => made.filter(({ cancel }) => cancel.mock.calls.length === 0);
+  const clock = () => made.filter(({ isClock }) => isClock).pop();
+  const finish = () => act(() => clock().onfinish());
+
+  // This one comes first: the mascot fetches its drink once for the whole visit.
+  test('on Home it fetches its drink first, and has it from then on', () => {
+    const { container, unmount } = renderRoute('/');
+    const drawing = container.querySelector('.m-art');
+    const scene = container.querySelector('.scene');
+    expect(drawing).not.toHaveAttribute('data-cup');
+    expect(clock().id).toBe('mascot-stand');
+    finish();
+    expect(clock().id).toBe('mascot-journey');
+    expect(scene).toHaveAttribute('data-story');
+    // Everything the story moves is really on the page, the walk above all.
+    [false, true].forEach((hasCup) => Object.keys(createJourney(6, hasCup).parts).forEach((part) => {
+      expect(scene.querySelector(`[data-part="${part}"]`)).not.toBeNull();
+    }));
+    expect(Element.prototype.animate.mock.contexts ?? Element.prototype.animate.mock.instances).toContain(container.querySelector('.m-walk'));
+
+    userEvent.click(pauseButton());
+    running().forEach(({ pause }) => expect(pause).toHaveBeenCalled());
+    userEvent.click(resumeButton());
+    expect(drawing).not.toHaveAttribute('data-cup');
+
+    finish();
+    expect(drawing).toHaveAttribute('data-cup');
+    expect(scene).not.toHaveAttribute('data-story');
+    const round = [];
+    for (let move = 0; move < 9; move += 1) {
+      expect(clock().id).toBe('mascot-stand');
+      finish();
+      round.push(clock().id);
+      finish();
+    }
+    expect(new Set(round).size).toBe(9);
+    expect(round).not.toContain('mascot-journey');
+    finish();
+    expect(clock().id).toBe('mascot-journey');
+    unmount();
+
+    const again = renderRoute('/').container;
+    expect(again.querySelector('.m-art')).toHaveAttribute('data-cup');
+    finish();
+    expect(clock().id).not.toBe('mascot-journey');
+  });
+
+  test('leaving in the middle of the story ends it', () => {
+    const { unmount } = renderRoute('/');
+    for (let turn = 0; turn < 40 && clock().id !== 'mascot-journey'; turn += 1) finish();
+    expect(clock().id).toBe('mascot-journey');
+    const last = clock();
+    unmount();
+    expect(running()).toHaveLength(0);
+    const before = made.length;
+    last.onfinish();
+    expect(made).toHaveLength(before);
+  });
+
+  test('New Town keeps the plain mascot, with its cup and no story', () => {
+    const { container } = renderRoute('/stores/new-town');
+    expect(container.querySelector('.m-art')).toHaveAttribute('data-cup');
+    const names = new Set();
+    for (let turn = 0; turn < 44; turn += 1) {
+      finish();
+      names.add(clock().id);
+    }
+    expect(names).not.toContain('mascot-journey');
+    expect(names.size).toBe(10);
+  });
+
+  test('a layout with another number of steps starts the show again from home', () => {
+    let steps = '12';
+    const real = window.getComputedStyle;
+    jest.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => (
+      element.classList.contains('scene') ? { getPropertyValue: () => steps } : real(element, pseudo)
+    ));
+    renderRoute('/');
+    finish();
+    const before = made.length;
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    expect(made).toHaveLength(before);
+    steps = '6';
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    expect(running()).toHaveLength(1);
+    expect(clock().id).toBe('mascot-stand');
+    expect(clock().pause).not.toHaveBeenCalled();
+    userEvent.click(pauseButton());
+    steps = '12';
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    expect(resumeButton()).toBeInTheDocument();
+    running().forEach(({ pause }) => expect(pause).toHaveBeenCalled());
+    userEvent.click(resumeButton());
+    window.getComputedStyle.mockRestore();
+  });
+
+  test('pressing it in the middle of a move nods at once, and the next move follows', () => {
+    renderRoute('/stores/new-town');
+    finish();
+    const first = clock().id;
+    expect(first).not.toBe('mascot-stand');
+    userEvent.click(screen.getByRole('button', { name: /mascot.*Play a move$/ }));
+    expect(made[made.length - 1].id).toBe('mascot-nod');
+    finish();
+    expect(clock().id).not.toBe('mascot-stand');
+  });
 
   test('pressing it plays a move, and wakes it when it is paused', () => {
     const { container, unmount } = renderRoute('/');
@@ -172,7 +284,7 @@ describe('the mascot with animations', () => {
     userEvent.click(pauseButton());
     userEvent.click(screen.getByRole('button', { name: /mascot.*Play a move$/ }));
     expect(made.some(({ id }) => id !== 'mascot-stand')).toBe(true);
-    expect(container.querySelector('.mascot')).not.toHaveAttribute('data-still');
+    expect(container.querySelector('.lively')).not.toHaveAttribute('data-still');
     unmount();
   });
 
@@ -189,10 +301,10 @@ describe('the mascot with animations', () => {
   test('it rests while it is off the screen', () => {
     const { container } = renderRoute('/');
     act(() => report([{ isIntersecting: true }, { isIntersecting: false }]));
-    expect(container.querySelector('.mascot')).toHaveAttribute('data-still');
+    expect(container.querySelector('.lively')).toHaveAttribute('data-still');
     running().forEach(({ pause }) => expect(pause).toHaveBeenCalled());
     act(() => report([{ isIntersecting: true }]));
-    expect(container.querySelector('.mascot')).not.toHaveAttribute('data-still');
+    expect(container.querySelector('.lively')).not.toHaveAttribute('data-still');
   });
 
   test('leaving the page ends every animation, and starts no more', () => {
@@ -209,9 +321,9 @@ describe('the mascot with animations', () => {
     userEvent.click(pauseButton());
     first.unmount();
     const { container } = renderRoute('/stores/new-town');
-    expect(container.querySelector('.mascot')).toHaveAttribute('data-still');
+    expect(container.querySelector('.lively')).toHaveAttribute('data-still');
     userEvent.click(resumeButton());
-    expect(container.querySelector('.mascot')).not.toHaveAttribute('data-still');
+    expect(container.querySelector('.lively')).not.toHaveAttribute('data-still');
   });
 });
 
@@ -245,8 +357,11 @@ test('for visitors who asked for less motion the mascot is a still picture', () 
   jest.spyOn(window, 'matchMedia').mockImplementation((media) => ({
     matches: media.includes('reduce'), addEventListener: () => {}, removeEventListener: () => {},
   }));
-  renderRoute('/');
-  expect(screen.getByRole('img', { name: /mascot/ })).not.toHaveClass('lively');
+  const { container } = renderRoute('/');
+  const still = screen.getByRole('img', { name: /mascot at the shop with its suitcase and a bubble tea/ });
+  expect(still).not.toHaveClass('lively');
+  expect(container.querySelector('.at-shop .m-art')).toHaveAttribute('data-cup');
+  expect(container.querySelectorAll('.m-shop, .m-case')).toHaveLength(2);
   expect(screen.queryByRole('button', { name: /mascot/ })).not.toBeInTheDocument();
   jest.restoreAllMocks();
 });
