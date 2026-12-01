@@ -5,7 +5,8 @@ shop's website, each on their own phone, signed in once. Partners decide on the 
 website, with a longer PIN of their own. Everyone is present by default except
 on weekly offs and shop holidays, so most days need nothing from a partner.
 
-This folder is the server: a standalone Apps Script owned by the shop Gmail.
+This folder is the server: a standalone Apps Script owned by one
+personal Gmail, the script's owner, that can edit the attendance spreadsheet.
 The screens live on the website and use the API below.
 
 ## What it does
@@ -67,9 +68,10 @@ balance is too low; then UL is suggested.
 
 ## Set up (about 15 minutes)
 
-Do all of this signed in as the shop Gmail, with `DRY_RUN` on.
+Do all of this signed in as the script's owner, with `DRY_RUN` on. A Workspace
+account will not do: it blocks the website's calls.
 
-1. Ask the owner of the attendance spreadsheet to share it with the shop Gmail
+1. Ask the owner of the attendance spreadsheet to share it with the script's owner
    as **editor**.
 2. Go to <https://script.google.com>, make a new project, and add each `.js`
    file of this folder under its own name (not the `test` folder). In Project
@@ -78,7 +80,7 @@ Do all of this signed in as the shop Gmail, with `DRY_RUN` on.
 4. Run `createLog` and approve the consent screen. It makes the Log.
 5. Run `checkSetup` and read the log. Future days it reports as filled are left
    as they are: a filled cell gets no default.
-6. Run `issuePins` and `issuePartnerPins`. They arrive at the shop Gmail. Tell
+6. Run `issuePins` and `issuePartnerPins`. They arrive at the script's owner. Tell
    each person theirs, then delete the email and empty the bin.
 7. Run `installTrigger`.
 8. Deploy, New deployment, Web app, execute as **Me**, access **Anyone**. Give
@@ -134,7 +136,8 @@ on either list. Never give an old Employee ID to a new person.
 
 1. Deploy, Manage deployments, Archive. Taps and approvals stop at once.
 2. Triggers, delete the evening check.
-3. Remove the shop Gmail from the attendance spreadsheet's sharing.
+3. Remove the script's owner from the attendance spreadsheet's sharing, if nothing
+   else needs it.
 4. Marks already written stay. The Log has the old and new value of each, so
    any of them can be put back by hand.
 
@@ -191,8 +194,8 @@ again instead.
   and only their hashes are kept. All are compared in constant time.
 - Five wrong PINs on their own phone lock a member of staff for 15 minutes and a
   partner for 30. Signing in on a new phone has its own count, shut for a day:
-  a stranger who guesses cannot lock the phone a person already has. The shop
-  account gets an email about a partner's lock, about guessing (once a day at
+  a stranger who guesses cannot lock the phone a person already has. The script's
+  owner gets an email about a partner's lock, about guessing (once a day at
   most) and about every new phone. An unknown user, a wrong PIN and a shut
   sign-in say the same, though how long they take may differ; a new PIN from a
   partner opens it again.
@@ -202,7 +205,7 @@ again instead.
   Summary. Month tabs and the settings above the staff table are read whole.
 - A day cell that is the output of an array formula looks empty of any formula, so
   keep day cells typed, as they are now.
-- Editor functions work only for the shop account. The evening check accepts
+- Editor functions work only for the script's owner. The evening check accepts
   only the id of its own trigger.
 - Every Log cell is stripped of control characters and can never be a formula.
   PINs, tokens and names never go to the script's own log.
@@ -212,7 +215,7 @@ again instead.
 | `spreadsheets` | Opens the attendance spreadsheet by id and makes the Log. The narrower scopes only reach the file a script is bound to |
 | `script.send_mail` | The evening email, PINs, new phones and the lock warning. It cannot read mail |
 | `script.scriptapp` | Installs the evening trigger |
-| `userinfo.email` | Checks that the shop account is running an editor function |
+| `userinfo.email` | Checks that the script's owner is running an editor function |
 
 ## Deliberately not here
 
@@ -241,8 +244,11 @@ stored locations, leave for a past day (a partner marks it).
 
 ## Known limits
 
+- The script stops if its owner's account closes or loses the sheet. Its permission
+  reaches every spreadsheet of that account, though the code opens only the two in
+  its settings.
 - The owner of either spreadsheet can always edit it. Anyone signed in as the
-  shop Gmail can do everything and can read the PIN emails. Do not keep that
+  script's owner can do everything and can read the PIN emails. Do not keep that
   account signed in on a phone staff use.
 - Someone can lend a phone and a PIN. Anyone holding a signed-in phone can lock its
   owner out for a while.

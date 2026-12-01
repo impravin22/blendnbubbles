@@ -1,5 +1,5 @@
 /**
- * Records: the Log and the Requests tabs of the shop-owned spreadsheet. The
+ * Records: the Log and the Requests tabs of the Log spreadsheet. The
  * Log only ever grows; a request's status changes in place.
  */
 const LOG_TAB = 'Log';

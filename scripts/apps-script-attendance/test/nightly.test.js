@@ -208,13 +208,13 @@ test('with nobody to write to, or no lock, it fails loudly so Google tells the o
   assert.equal(busy.attendanceWrites().length, 0);
 });
 
-test('only its own trigger, or the shop account in the editor, may run it', () => {
+test('only its own trigger, or the script's owner in the editor, may run it', () => {
   const world = createWorld({ now: TUESDAY_NIGHT });
   for (const event of [undefined, {}, { triggerUid: 'x' }, { triggerUid: '' }]) {
-    assert.throws(() => world.app.nightly(event), /Only the shop account/);
+    assert.throws(() => world.app.nightly(event), /Only the script's owner/);
   }
   delete world.props.NIGHT_TRIGGER_ID;
-  assert.throws(() => world.app.nightly({}), /Only the shop account/);
+  assert.throws(() => world.app.nightly({}), /Only the script's owner/);
   assert.equal(world.ops.length, 0);
   world.props.NIGHT_TRIGGER_ID = NIGHT_UID;
   world.app.nightly({ triggerUid: NIGHT_UID });

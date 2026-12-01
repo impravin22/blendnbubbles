@@ -10,13 +10,13 @@ const staffWith = (changes) => STAFF.map((person, index) => ({ ...person, ...(ch
 const bodyOf = (world) => world.mails.map((mail) => mail.body).join('\n');
 const codeIn = (world) => /([2-9A-Z]{4}-[2-9A-Z]{4})/.exec(bodyOf(world))[1];
 
-test('every set-up function refuses anyone but the shop account, and changes nothing', () => {
+test('every set-up function refuses anyone but the script's owner, and changes nothing', () => {
   for (const user of ['', 'stranger@example.com', 'one@example.com']) {
     const world = createWorld();
     world.activeUser = user;
     for (const name of ['createLog', 'issuePins', 'issuePartnerPins', 'resetPartnerPin', 'revokePartnerPhones',
       'installTrigger', 'checkSetup']) {
-      assert.throws(() => world.app[name]('P1'), /Only the shop account/, name);
+      assert.throws(() => world.app[name]('P1'), /Only the script's owner/, name);
     }
     assert.equal(world.ops.length + world.propWrites.length + world.mails.length + world.triggers.length, 0);
   }
@@ -43,7 +43,7 @@ test('createLog never replaces a log that is already set', () => {
   assert.equal(world.ops.length, 0);
 });
 
-test('issuePins emails only the shop account and stores only hashes', () => {
+test('issuePins emails only the script's owner and stores only hashes', () => {
   const world = owned({ staff: staffWith([{}, { joined: '2027-01-01' }, { status: 'Left' }]) });
   ['DEMO-01', 'DEMO-02', 'DEMO-03'].forEach((id) => { delete world.props['PIN_staff:' + id]; });
   world.app.issuePins();

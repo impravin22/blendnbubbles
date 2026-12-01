@@ -230,7 +230,7 @@ test('losing the cache does not open a shut sign-in', () => {
   assert.equal(world.signIn('DEMO-01').code, 'wrong_sign_in');
 });
 
-test('the shop account hears of a new phone, and of guessing once each time it shuts', () => {
+test('the script's owner hears of a new phone, and of guessing once each time it shuts', () => {
   const world = createWorld();
   world.signIn('DEMO-01');
   assert.deepEqual([world.mails.length, world.mails[0].to], [1, OWNER]);
@@ -296,7 +296,7 @@ test('staff: five wrong PINs lock the name for fifteen minutes, right PIN or not
   assert.equal(world.logRows()[0].action, 'locked');
 });
 
-test('partner: five wrong PINs lock for thirty minutes and tell the shop account', () => {
+test('partner: five wrong PINs lock for thirty minutes and tell the script's owner', () => {
   const world = createWorld();
   for (let tries = 0; tries < 4; tries += 1) assert.equal(world.login('P1', '000000').code, 'wrong_pin');
   assert.deepEqual(world.login('P1', '000000'), { ok: false, code: 'locked', untilText: '12:22 pm' });
