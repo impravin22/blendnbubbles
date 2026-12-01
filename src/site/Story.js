@@ -50,7 +50,7 @@ function Story() {
         <div className="account">
           <div className="parts">{CHAPTERS.map((chapter) => <Chapter key={chapter.id} {...chapter} />)}</div>
           <figure>
-            <img src="/site/cup-cold.webp" alt="Two cold cups of milk tea, one with the new mark and one with the mascot carrying a suitcase" width="1536" height="1024" loading="lazy" />
+            <img data-morph="cup" src="/site/cup-cold.webp" alt="Two cold cups of milk tea, one with the new mark and one with the mascot carrying a suitcase" width="1536" height="1024" loading="lazy" />
             <figcaption>Cold cup: the mark in front, the mascot on the back</figcaption>
           </figure>
         </div>
@@ -67,7 +67,7 @@ function Story() {
             />
             <div className="row">
               <Link className="btn btn-main" to="/menu">See the menu</Link>
-              <Link className="btn btn-more" to="/visit">Visit us</Link>
+              <Link className="btn btn-more" to="/stores">Our stores</Link>
             </div>
           </div>
         </div>

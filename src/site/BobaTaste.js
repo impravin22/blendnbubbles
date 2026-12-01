@@ -190,7 +190,7 @@ function BobaTaste() {
           <ul className="points">
             {POINTS.map(({ className, label, worth }) => <li key={label}><i className={className} /><span>{label}</span><span>{worth}</span></li>)}
           </ul>
-          <div className="row"><Link className="btn btn-more" to="/visit">Find the shop</Link></div>
+          <div className="row"><Link className="btn btn-more" to="/stores/barrackpore">Find the shop</Link></div>
         </div>
         <div className="board">
           <canvas ref={canvas} tabIndex={0} aria-label="Boba Catcher. Move the cup with the left and right arrow keys." {...handlers} />

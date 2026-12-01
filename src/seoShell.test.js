@@ -61,9 +61,25 @@ test('every icon, share image and app icon it names exists', () => {
 
 test('the build publishes a page for every public route', () => {
   const { scripts } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  ['menu', 'order', 'offers', 'new-town', 'story', 'events', 'visit', 'boba-catcher', 'play', 'partners', 'nail'].forEach((route) => {
+  ['menu', 'order', 'offers', 'new-town', 'story', 'events', 'visit', 'stores', 'stores/barrackpore', 'stores/new-town', 'boba-catcher', 'play', 'partners', 'nail'].forEach((route) => {
     expect(scripts.postbuild).toContain(`cp index.html ${route}/index.html`);
     expect(scripts.postbuild).toMatch(new RegExp(`mkdir -p [^&]*\\b${route}\\b`));
   });
   expect(scripts.postbuild).not.toMatch(/reports/);
+});
+
+describe('search engines are sent to pages that exist', () => {
+  const PAGES = ['', '/menu', '/order', '/offers', '/stores', '/stores/barrackpore', '/stores/new-town', '/story', '/events', '/boba-catcher'];
+  const pathOf = (url) => new URL(url).pathname.replace(/\/$/, '');
+
+  test('the sitemap lists every public page and nothing that has moved', () => {
+    const sitemap = fs.readFileSync(path.join(PUBLIC, 'sitemap.xml'), 'utf8');
+    const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => pathOf(match[1]));
+    expect([...listed].sort()).toEqual([...PAGES].sort());
+  });
+
+  test('the breadcrumbs point at public pages', () => {
+    const { itemListElement } = blocks.find((block) => block['@type'] === 'BreadcrumbList');
+    itemListElement.forEach(({ item }) => expect(PAGES).toContain(pathOf(item)));
+  });
 });

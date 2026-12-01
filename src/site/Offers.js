@@ -36,7 +36,7 @@ function Platform({ platform, isMain, onStatus }) {
   return (
     <div className="deal">
       <div className="who">
-        <img className="app" src={`/apps/${platform.id}.webp`} alt="" width="160" height="160" />
+        <img className="app" data-morph={`app-${platform.id}`} src={`/apps/${platform.id}.webp`} alt="" width="160" height="160" />
         <div><h2>{platform.name}</h2><p className="sm quiet">{platform.note}</p></div>
       </div>
       <ul>

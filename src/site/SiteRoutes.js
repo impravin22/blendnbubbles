@@ -1,6 +1,8 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import './site.css';
+import { MOVED_PATHS } from '../storesData';
+import Barrackpore from './Barrackpore';
 import BobaTaste from './BobaTaste';
 import Events from './Events';
 import Home from './Home';
@@ -11,23 +13,27 @@ import Offers from './Offers';
 import Order from './Order';
 import PartnerOrder from './PartnerOrder';
 import SiteLayout from './SiteLayout';
+import Stores from './Stores';
 import Story from './Story';
-import Visit from './Visit';
+import usePageTransition from './usePageTransition';
 
 /** Every public page, inside the shared header and footer. */
 function SiteRoutes() {
+  const { location, arrivedBy } = usePageTransition();
   return (
-    <Routes>
-      <Route element={<SiteLayout />}>
+    <Routes location={location}>
+      <Route element={<SiteLayout arrivedBy={arrivedBy} />}>
         <Route path="/" element={<Home />} />
         <Route path="/menu" element={<Menu />} />
         <Route path="/order" element={<Order />} />
         <Route path="/offers" element={<Offers />} />
-        <Route path="/new-town" element={<NewTown />} />
         <Route path="/story" element={<Story />} />
         <Route path="/events" element={<Events />} />
         <Route path="/boba-catcher" element={<BobaTaste />} />
-        <Route path="/visit" element={<Visit />} />
+        <Route path="/stores" element={<Stores />} />
+        <Route path="/stores/barrackpore" element={<Barrackpore />} />
+        <Route path="/stores/new-town" element={<NewTown />} />
+        {Object.entries(MOVED_PATHS).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
         <Route path="/p/:slug" element={<PartnerOrder />} />
         {/* /nail was the first, generic nail-studio QR (v1.1.0). Oh Nails is the
             only nail studio partner, so any card already out still lands on an

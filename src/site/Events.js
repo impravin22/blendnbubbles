@@ -6,6 +6,7 @@ import { isEventsEnabled, submitEventRequest } from '../eventsClient';
 import { longDate } from '../longDate';
 import Icon from './Icon';
 import { EMPTY_FORM, EVENT_TYPES, GUEST_BANDS, localTodayIso, validateEventForm } from './eventForm';
+import Moments from './Moments';
 import { scrollTo } from './media';
 import usePageMeta from './usePageMeta';
 
@@ -199,7 +200,7 @@ function Events() {
               <a className="btn btn-more" href={PHONE_HREF}><Icon name="phone" />{PHONE_DISPLAY}</a>
             </div>
           </div>
-          <img src="/site/cup-cold.webp" alt="Two cold cups of milk tea with the new mark and the mascot" width="1536" height="1024" />
+          <img data-morph="cup" src="/site/cup-cold.webp" alt="Two cold cups of milk tea with the new mark and the mascot" width="1536" height="1024" />
         </div>
         <fieldset className="seg kind">
           <legend className="sr">Kind of event</legend>
@@ -212,6 +213,7 @@ function Events() {
         </fieldset>
         {kind === 'party' ? <Celebrations /> : <Corporate />}
         <p className="quiet sec">Every cup is {CUP_SIZE_ML} ml. Set-up and clean-up included.</p>
+        <Moments />
         <div className="sec">
           <h2>Three steps to your counter</h2>
           <ol className="how">

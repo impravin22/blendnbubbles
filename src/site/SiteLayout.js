@@ -1,20 +1,23 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  useEffect, useLayoutEffect, useRef, useState,
+} from 'react';
 import {
-  Link, NavLink, Outlet, useLocation, useNavigationType,
+  Link, NavLink, Outlet, useLocation,
 } from 'react-router-dom';
 import { FACEBOOK_URL, FSSAI_LICENCE, INSTAGRAM_URL } from '../config';
 import { useTheme } from '../ThemeContext';
 import Icon from './Icon';
 import { Mark, Word } from './Logo';
+import { positionOf } from './scrollMemory';
+import { warmImages } from './warmImages';
 
 export const NAV_LINKS = Object.freeze([
   { to: '/menu', label: 'Menu' },
   { to: '/offers', label: 'Offers' },
-  { to: '/new-town', label: 'New Town' },
+  { to: '/stores', label: 'Stores' },
   { to: '/story', label: 'Story' },
   { to: '/events', label: 'Events' },
   { to: '/boba-catcher', label: 'Play' },
-  { to: '/visit', label: 'Visit' },
 ]);
 
 function Header() {
@@ -41,7 +44,11 @@ function Header() {
       <div className="wrap">
         <Link className="brand" to="/" aria-label="Blend N Bubbles, home"><Mark /><Word /></Link>
         <nav className={open ? 'links open' : 'links'} id="links" aria-label="Main">
-          {NAV_LINKS.map(({ to, label }) => <NavLink key={to} to={to}>{label}</NavLink>)}
+          {NAV_LINKS.map(({ to, label }) => (
+            <NavLink key={to} to={to} data-label={label}>
+              {({ isActive }) => <>{label}{isActive ? <span className="nav-mark" aria-hidden="true" /> : null}</>}
+            </NavLink>
+          ))}
         </nav>
         <div className="tools">
           <NavLink className="btn btn-more order-btn" to="/order">Order</NavLink>
@@ -83,30 +90,38 @@ function Footer() {
           <li><a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Facebook</a></li>
         </ul>
         <small>
-          © 2025 to 2026 Blend N Bubbles. FSSAI {FSSAI_LICENCE}. Shop and cup pictures are design renders; drink photos
-          show the previous cup.
+          © 2025 to 2026 Blend N Bubbles. FSSAI {FSSAI_LICENCE}. New Town and cup pictures are design renders; drink
+          photos show the previous cup.
         </small>
       </div>
     </footer>
   );
 }
 
-/** Header, footer and focus handling shared by every public page. */
-function SiteLayout() {
-  const { pathname } = useLocation();
-  const arrivedBy = useNavigationType();
+/**
+ * Header, footer, focus and scroll handling shared by every public page.
+ *
+ * @param {{arrivedBy: string}} props How the visitor got here: POP for Back, Forward and first loads.
+ */
+function SiteLayout({ arrivedBy }) {
+  const { pathname, key } = useLocation();
   const main = useRef(null);
-  const lastPath = useRef(pathname);
+  const lastPath = useRef(null);
 
-  // A new page starts at the top with focus on its heading, as a full page
-  // load would. The first page keeps the browser's own focus.
-  useEffect(() => {
+  // A new page starts at the top with focus on its heading, as a full page load
+  // would; Back and Forward return to where the visitor was. Done before paint,
+  // so a page transition captures the page in its place. The first page keeps
+  // the browser's own focus.
+  useLayoutEffect(() => {
     if (lastPath.current === pathname) return;
+    const isFirst = lastPath.current === null;
     lastPath.current = pathname;
-    // Back and Forward return to where the visitor was.
-    if (arrivedBy !== 'POP') window.scrollTo(0, 0);
-    main.current?.querySelector('h1')?.focus({ preventScroll: true });
-  }, [pathname, arrivedBy]);
+    const position = arrivedBy === 'POP' ? positionOf(key) : 0;
+    if (!isFirst || position > 0) window.scrollTo(0, position);
+    if (!isFirst) main.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [pathname, key, arrivedBy]);
+
+  useEffect(() => warmImages(), []);
 
   const skip = (event) => {
     event.preventDefault();

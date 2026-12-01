@@ -6,13 +6,14 @@ import { DRINK_COUNT } from '../menuData';
 import { ORDER_APPS } from '../offersData';
 import Icon from './Icon';
 import { Lockup } from './Logo';
+import Mascot from './Mascot';
 import ShopFront from './ShopFront';
 import { prefersStill } from './media';
 import useLogoReveal from './useLogoReveal';
 import useOpenStatus from './useOpenStatus';
 import usePageMeta from './usePageMeta';
 
-// The contact section of the old homepage is now the Visit page; printed and
+// The contact section of the old homepage is now the Barrackpore store page; printed and
 // shared links still point at it.
 const OLD_CONTACT_HASH = '#contact';
 
@@ -71,6 +72,7 @@ function Hero({ replay }) {
           )}
         </div>
       </div>
+      <Mascot className="perch" />
     </div>
   );
 }
@@ -90,7 +92,7 @@ function Doors() {
           ))}
         </div>
       </Link>
-      <Link className="door door-town" to="/new-town">
+      <Link className="door door-town" to="/stores/new-town">
         <ShopFront alt="Concept render of the New Town shop" eager />
         <div className="say">
           <h2>New Town is next</h2>
@@ -116,7 +118,7 @@ function Doors() {
           <h2>Have it delivered</h2>
           <span className="app-row">
             {ORDER_APPS.map(({ id, name }) => (
-              <img key={id} className="app" src={`/apps/${id}.webp`} alt={name} width="160" height="160" />
+              <img key={id} className="app" data-morph={`app-${id}`} src={`/apps/${id}.webp`} alt={name} width="160" height="160" />
             ))}
           </span>
           <Go>Pick an app</Go>
@@ -142,7 +144,7 @@ function Home() {
     path: '',
   });
   if (hash === OLD_CONTACT_HASH) {
-    return <Navigate to="/visit" replace />;
+    return <Navigate to="/stores/barrackpore" replace />;
   }
   return (
     <div className="page">

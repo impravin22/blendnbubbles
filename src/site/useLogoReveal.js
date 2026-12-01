@@ -9,6 +9,8 @@ const CENTRE_Y = 480;
 const FLY_AT_S = 1.7;
 const FLY_FOR_S = 1.7;
 const END_S = 5.6;
+// Plays a little faster than it is timed, so it ends within five seconds.
+const PACE = 1.16;
 const SWIRL_RADIANS = 0.55;
 const FULL_TURN = Math.PI * 2;
 const SHADE_SIZE = 64;
@@ -139,7 +141,7 @@ function useLogoReveal({ hero, canvas, logo, old }) {
     let started = 0;
     const tick = (now) => {
       started = started || now;
-      const t = (now - started) / 1000;
+      const t = ((now - started) / 1000) * PACE;
       if (t >= END_S || !old.current) { stop(); return; }
       draw(t);
       ticket.current = requestAnimationFrame(tick);
