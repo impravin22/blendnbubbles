@@ -9,7 +9,7 @@
    TYPE Open Sans 400 and 600 on the GMA steps: 48, 40, 28, 18, 16, 14
    LAYOUT ten pages, each its own composition on one 1200px grid; phone: one column */
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --lit: 0;
   --paper: #fffaf7;
   --paper-2: #f9e4db;
@@ -32,6 +32,8 @@
   --band-ink-2: #cbbab1;
   --band-edge: #8fa9a6;
   --band-focus: #f2a884;
+  --band-raise: #0f4443;
+  --whatsapp: #25d366;
   --spice: #f3d6ca;
   --spice-ink: #3d160a;
   --arch: #a94f2b;
@@ -515,19 +517,22 @@ figcaption { color: var(--ink-2); }
 .foot :focus-visible { outline-color: var(--band-focus); }
 .foot a { text-decoration: none; }
 .foot-who { display: grid; gap: var(--s-4); justify-items: start; }
-.foot-word { display: inline-flex; align-items: center; min-height: 40px; }
+.foot-word { display: inline-flex; align-items: center; min-height: 44px; }
 .foot .word { width: 300px; max-width: 100%; height: auto; fill: var(--band-ink); }
 .foot-who p, .foot small { color: var(--band-ink-2); }
 .foot-social { display: flex; gap: var(--s-3); margin-top: var(--s-2); }
 .foot-social a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--band-ink); color: var(--band); transition: transform var(--micro) var(--ease-out); }
 .foot-social a:hover { transform: translateY(-2px); }
 .foot-social .ico { width: 20px; height: 20px; }
-.foot-links { columns: 2; column-gap: var(--s-6); }
-.foot-links li { break-inside: avoid; }
-.foot-links a, .foot-visit a { display: inline-flex; align-items: center; min-height: 40px; }
-.foot-links a:hover, .foot-visit a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.foot-visit { font-style: normal; }
-.foot-visit p { display: flex; align-items: center; min-height: 40px; }
+/* Pages are outlined pills, ways to reach the shop are filled and carry an icon. */
+.foot .btn { border-color: var(--band-edge); color: var(--band-ink); }
+.foot .btn:hover { border-color: var(--band-ink); background: var(--band-raise); }
+.foot-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.foot-links .btn { width: 100%; padding-inline: var(--s-3); }
+.foot-visit { display: grid; gap: var(--s-3); font-style: normal; }
+.foot-visit .btn { justify-content: flex-start; background: var(--band-raise); }
+.foot-visit p { margin-top: var(--s-2); line-height: 1.6; color: var(--band-ink-2); }
+.whatsapp { fill: var(--whatsapp); }
 .foot small { grid-column: 1 / -1; font-size: var(--t-sm); }
 
 @media (max-width: 1100px) {

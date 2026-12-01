@@ -117,13 +117,19 @@ test('the footer keeps the pages, the shop and the social accounts apart', () =>
     expect(link(name)).toHaveTextContent('');
     expect(pages).not.toContain(link(name));
   });
-  expect(link(SHOP_ADDRESS_SHORT)).toHaveAttribute('href', SHOP_MAPS_URL);
-  expect(link(PHONE_DISPLAY)).toHaveAttribute('href', PHONE_HREF);
-  expect(link('Message us on WhatsApp')).toHaveAttribute('href', WHATSAPP_URL);
-  ['Instagram', 'Facebook', SHOP_ADDRESS_SHORT, 'Message us on WhatsApp'].forEach((name) => {
+  [['Message us on WhatsApp', WHATSAPP_URL], [`Call ${PHONE_DISPLAY}`, PHONE_HREF], ['Get directions', SHOP_MAPS_URL]].forEach(([name, address]) => {
+    expect(link(name)).toHaveAttribute('href', address);
+    expect(link(name)).toHaveClass('btn');
+    expect(link(name).querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+  expect(link('Message us on WhatsApp').querySelector('svg')).toHaveClass('whatsapp');
+  pages.forEach((page) => expect(page).toHaveClass('btn'));
+  expect(pages[0].closest('ul')).toHaveAttribute('role', 'list');
+  ['Instagram', 'Facebook', 'Get directions', 'Message us on WhatsApp'].forEach((name) => {
     expect(link(name)).toHaveAttribute('target', '_blank');
     expect(link(name)).toHaveAttribute('rel', 'noopener noreferrer');
   });
+  expect(footer).toHaveTextContent(SHOP_ADDRESS_SHORT);
   expect(footer).toHaveTextContent(`Every day, ${HOURS_LABEL}`);
   expect(footer).toHaveTextContent(`© 2025 to 2026 Blend N Bubbles. FSSAI ${FSSAI_LICENCE}`);
 });

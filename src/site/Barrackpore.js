@@ -8,6 +8,7 @@ import Icon from './Icon';
 import StoreSwitch from './StoreSwitch';
 import useOpenStatus from './useOpenStatus';
 import usePageMeta from './usePageMeta';
+import WhatsAppLogo from './WhatsAppLogo';
 
 // The shop's own photos, from its Google Maps listing.
 const SNAPS = Object.freeze([
@@ -43,7 +44,7 @@ function Barrackpore() {
             </div>
             <div className="row">
               <a className="btn btn-main" href={SHOP_MAPS_URL} target="_blank" rel="noopener noreferrer"><Icon name="navigation" />Get directions</a>
-              <a className="btn btn-more" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><Icon name="message-circle" />WhatsApp</a>
+              <a className="btn btn-more" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><WhatsAppLogo />WhatsApp</a>
               <Link className="btn btn-more" to="/order"><Icon name="shopping-bag" />Order</Link>
             </div>
           </div>
