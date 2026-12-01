@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Field, StepTitle } from './parts';
+import { noticeText } from './staffText';
 
 /** @returns {string} What is wrong with the days picked, or nothing. */
 function dayProblem(from, last, today) {
@@ -9,7 +10,7 @@ function dayProblem(from, last, today) {
 }
 
 /** Picks the day, or the first and last day, to ask for. */
-function RequestForm({ kind, today, onReady, onBack }) {
+function RequestForm({ kind, today, notice, onReady, onBack }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [problem, setProblem] = useState('');
@@ -27,6 +28,7 @@ function RequestForm({ kind, today, onReady, onBack }) {
   return (
     <form className="st-step" ref={form} onSubmit={submit} noValidate>
       <StepTitle>{isLeave ? 'Ask for leave' : 'Ask for a half day'}</StepTitle>
+      {isLeave && notice ? <p className="quiet">{noticeText(notice)} One person can be off on a day. A partner decides.</p> : null}
       <Field label={isLeave ? 'First day' : 'Day'} type="date" min={today} value={from} error={problem} onChange={(event) => setFrom(event.target.value)} />
       {isLeave ? <Field label="Last day" hint="Leave empty for one day. Weekly offs in between are not counted." type="date" min={from || today} value={to} onChange={(event) => setTo(event.target.value)} /> : null}
       <div className="st-actions">

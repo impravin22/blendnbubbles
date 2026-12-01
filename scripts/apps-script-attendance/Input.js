@@ -6,7 +6,8 @@
 const MAX_BODY_LENGTH = 1000;
 const BODY_TYPE = 'text/plain';
 const CODE_SHAPE = /^[2-9A-HJKMNP-Z]{8}$/;
-const MAX_TYPED_CODE = 20;
+const USER_SHAPE = /^[A-Z0-9][A-Z0-9._\/-]{0,39}$/;
+const MAX_TYPED_USER = 60;
 const EMPLOYEE_ID_SHAPE = /^[A-Za-z0-9][A-Za-z0-9 ._\/-]{0,39}$/;
 
 /** How near the shop counts as at the shop: wide enough for indoor GPS. */
@@ -31,11 +32,11 @@ function oneOf_(words) {
   return function (value) { return words.indexOf(value) === -1 ? undefined : value; };
 }
 
-/** @return {string|undefined} A typed pairing code without spaces and hyphens. */
-function normalCode_(value) {
-  if (typeof value !== 'string' || value.length > MAX_TYPED_CODE) return undefined;
-  const code = value.replace(/[ -]/g, '').toUpperCase();
-  return CODE_SHAPE.test(code) ? code : undefined;
+/** @return {string|undefined} A typed user name: capitals, single spaces as hyphens. */
+function userText_(value) {
+  if (typeof value !== 'string' || value.length > MAX_TYPED_USER) return undefined;
+  const user = value.trim().toUpperCase().replace(/\s+/g, '-');
+  return USER_SHAPE.test(user) ? user : undefined;
 }
 
 /** @return {number|null|undefined} Metres, or null when not shared. */
@@ -55,9 +56,9 @@ function fieldCleaners_() {
   const hex = shaped_(/^[0-9a-f]{64}$/);
   return {
     token: hex, session: hex, anyPin: shaped_(/^([0-9]{4}|[0-9]{6})$/), staffPin: shaped_(/^[0-9]{4}$/),
-    partnerPin: shaped_(/^[0-9]{6}$/), pairingCode: normalCode_, tapKind: oneOf_(['in', 'out']),
+    partnerPin: shaped_(/^[0-9]{6}$/), user: userText_, tapKind: oneOf_(['in', 'out']),
     distance: cleanDistance_, date: date, request: shaped_(CODE_SHAPE), employee: shaped_(EMPLOYEE_ID_SHAPE),
-    mark: oneOf_(['P', 'HD', 'W', 'WW', 'H', 'L', 'UL', 'A']), leaveCode: oneOf_(['L', 'UL']),
+    mark: oneOf_(['P', 'HD', 'W', 'WW', 'H', 'L', 'UL', 'A']), decisionCode: oneOf_(['L', 'UL', 'WW', 'P']),
   };
 }
 
@@ -69,7 +70,7 @@ function shapes_() {
   const about = Object.assign({ employee: clean.employee }, partner);
   const word = function (text) { return oneOf_([text]); };
   return new Map([
-    ['pair', { code: clean.pairingCode, pin: clean.anyPin }],
+    ['signIn', { user: clean.user, pin: clean.anyPin }],
     ['me', { token: clean.token }],
     ['tap', Object.assign({ kind: clean.tapKind, distance: clean.distance }, staff)],
     ['request half', Object.assign({ kind: word('half'), from: clean.date }, staff)],
@@ -78,12 +79,11 @@ function shapes_() {
     ['session', { token: clean.token, pin: clean.partnerPin }],
     ['day', Object.assign({ date: clean.date }, partner)],
     ['signOut', partner],
-    ['approve request', Object.assign({ scope: word('request'), request: clean.request, code: clean.leaveCode }, partner)],
+    ['approve request', Object.assign({ scope: word('request'), request: clean.request, code: clean.decisionCode }, partner)],
     ['approve person', Object.assign({ scope: word('person'), date: clean.date }, about)],
     ['approve at_shop', Object.assign({ scope: word('at_shop'), date: clean.date }, partner)],
     ['decline', Object.assign({ request: clean.request }, partner)],
     ['mark', Object.assign({ date: clean.date, code: clean.mark }, about)],
-    ['issuePairing', about],
     ['revokePhones', about],
     ['resetPin', about],
   ]);
@@ -158,6 +158,6 @@ function roundDistance_(distance) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    AT_SHOP_RADIUS_M, isValidEmployeeId_, whereFor_, roundDistance_, parseInput_,
+    AT_SHOP_RADIUS_M, USER_SHAPE, isValidEmployeeId_, whereFor_, roundDistance_, parseInput_,
   };
 }

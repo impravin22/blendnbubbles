@@ -8,11 +8,14 @@ function approveRequest_(request, partner, batch) {
   const entry = batch.requests().find(function (other) { return other.request === request.request; });
   const span = entry ? spanOf_(entry) : null;
   if (!span) return refuse_('unknown_request');
-  if (request.code !== undefined && entry.kind !== KIND_LEAVE) return refuse_('bad_request');
+  const usual = REQUEST_CODES.get(entry.kind);
+  if (request.code !== undefined && request.code !== usual && request.code !== OTHER_CODES.get(entry.kind)) {
+    return refuse_('bad_request');
+  }
   if (entry.status !== STATUS_WAITING && entry.status !== STATUS_APPROVED) {
     return refuse_('already_decided', { state: entry.status });
   }
-  const code = request.code || REQUEST_CODES.get(entry.kind);
+  const code = request.code || usual;
   if (entry.status === STATUS_APPROVED) return approvedAnswer_(batch, entry, code, [], true);
   const person = personFor_(batch.staff(), entry.id, span.from);
   const days = daysToMark_(batch, person, entry.kind, span);

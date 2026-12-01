@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { Mark } from '../Logo';
 import usePageMeta from '../usePageMeta';
-import PairPhone from './PairPhone';
 import { News } from './parts';
 import PartnerHome from './PartnerHome';
 import { forgetPhone, readPhone } from './phoneStore';
+import SignIn from './SignIn';
 import StaffHome from './StaffHome';
 
 /** Staff check-in. Not in any menu: staff open it from a saved link. */
@@ -23,7 +23,7 @@ function StaffPage() {
     say(reason, true);
     setPhone(null);
   }, [say]);
-  const paired = () => {
+  const signedIn = () => {
     say('');
     setPhone(readPhone());
   };
@@ -32,7 +32,7 @@ function StaffPage() {
       <header className="st-head"><Mark /><p>Staff check-in</p></header>
       <main className="st-main" id="main-content">
         <News {...news} />
-        {!phone ? <PairPhone say={say} onPaired={paired} /> : null}
+        {!phone ? <SignIn say={say} onSignedIn={signedIn} /> : null}
         {phone?.role === 'staff' ? <StaffHome phone={phone} say={say} onLost={lose} /> : null}
         {phone?.role === 'partner' ? <PartnerHome phone={phone} say={say} onLost={lose} /> : null}
       </main>

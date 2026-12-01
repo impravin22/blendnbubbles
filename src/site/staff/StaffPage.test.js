@@ -13,7 +13,7 @@ jest.mock('./shopDistance', () => ({ distanceFromShop: jest.fn() }));
 
 const TOKEN = 'ab'.repeat(32);
 const ME = {
-  ok: true, role: 'staff', name: 'Tara Moon', date: '2026-12-03', dayText: 'Thursday 3 December', isIn: false, inAt: '', outAt: '', isWeeklyOff: false, requests: [], balance: 5, balanceMonth: 'Nov',
+  ok: true, role: 'staff', name: 'Tara Moon', date: '2026-12-03', dayText: 'Thursday 3 December', isIn: false, inAt: '', outAt: '', isWeeklyOff: false, requests: [], balance: 5, balanceMonth: 'Nov', notice: [2, 7, 15],
 };
 const person = (extra) => ({
   id: 'DEMO-01', name: 'Tara Moon', isWeeklyOff: false, mark: '', isOdd: false, inAt: '12:02 pm', inWhere: 'at shop', inDistance: 20, outAt: '', outWhere: '', ...extra,
@@ -50,46 +50,46 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe('connecting a phone', () => {
-  test('takes a code and a PIN, then opens the person\'s day', async () => {
-    script({ pair: { ok: true, token: TOKEN, role: 'staff', name: 'Tara Moon' }, me: ME });
+describe('signing in', () => {
+  test('takes a user and a PIN, then opens the person\'s day', async () => {
+    script({ signIn: { ok: true, token: TOKEN, role: 'staff', name: 'Tara Moon' }, me: ME });
     render(<StaffPage />);
-    expect(screen.getByRole('heading', { name: 'Connect your phone' })).toHaveFocus();
-    userEvent.type(screen.getByLabelText('Code'), ' TARA 2345 ');
-    userEvent.type(screen.getByLabelText('Your PIN'), '48x21');
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toHaveFocus();
+    userEvent.type(screen.getByLabelText('User'), ' bnb-tara ');
+    userEvent.type(screen.getByLabelText('PIN'), '48x21');
     // Not a password box, so the browser does not offer to keep the PIN on the phone.
-    expect(screen.getByLabelText('Your PIN')).toHaveAttribute('type', 'text');
-    expect(screen.getByLabelText('Your PIN')).toHaveClass('st-pin');
-    await press('Connect');
+    expect(screen.getByLabelText('PIN')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('PIN')).toHaveClass('st-pin');
+    await press('Sign in');
     expect(await screen.findByRole('heading', { name: 'Hello, Tara Moon' })).toBeInTheDocument();
-    expect(sent('pair')).toEqual([{ code: 'TARA 2345', pin: '4821' }]);
+    expect(sent('signIn')).toEqual([{ user: 'bnb-tara', pin: '4821' }]);
     expect(JSON.stringify({ ...window.localStorage })).not.toContain('4821');
   });
 
   test('needs both before it asks anything', async () => {
     script({});
     render(<StaffPage />);
-    await press('Connect');
-    expect(screen.getByRole('status')).toHaveTextContent('Type the code and your whole PIN.');
+    await press('Sign in');
+    expect(screen.getByRole('status')).toHaveTextContent('Type your user and your whole PIN.');
     expect(callAttendance).not.toHaveBeenCalled();
   });
 
-  test.each(['bad_code', 'bad_request'])('a wrong code (%s) says to ask for a new one, and clears the PIN', async (code) => {
-    script({ pair: { ok: false, code } });
+  test.each(['wrong_sign_in', 'bad_request'])('a wrong user or PIN (%s) is not told apart, and clears the PIN', async (code) => {
+    script({ signIn: { ok: false, code } });
     render(<StaffPage />);
-    userEvent.type(screen.getByLabelText('Code'), 'wrong');
-    userEvent.type(screen.getByLabelText('Your PIN'), '4821');
-    await press('Connect');
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Ask a partner for a new one.'));
-    expect(screen.getByLabelText('Your PIN')).toHaveValue('');
+    userEvent.type(screen.getByLabelText('User'), 'wrong');
+    userEvent.type(screen.getByLabelText('PIN'), '4821');
+    await press('Sign in');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('That user and PIN do not match.'));
+    expect(screen.getByLabelText('PIN')).toHaveValue('');
   });
 
   test('says so when check-in is not set up', async () => {
-    script({ pair: { ok: false, code: 'disabled' } });
+    script({ signIn: { ok: false, code: 'disabled' } });
     render(<StaffPage />);
-    userEvent.type(screen.getByLabelText('Code'), 'TARA2345');
-    userEvent.type(screen.getByLabelText('Your PIN'), '4821');
-    await press('Connect');
+    userEvent.type(screen.getByLabelText('User'), 'BNB-TARA');
+    userEvent.type(screen.getByLabelText('PIN'), '4821');
+    await press('Sign in');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Check-in is not set up yet.'));
   });
 });
@@ -178,6 +178,13 @@ describe('a member of staff', () => {
     expect(sent('request')).toHaveLength(0);
   });
 
+  test.each([[[2, 7, 15], 'Ask 2 days ahead for one day, 7 days for two, 15 days ahead for three or more.'], [[2, 7, null], 'Ask 2 days ahead for one day, 7 days for two.']])('says how far ahead to ask (%p)', async (notice, text) => {
+    script({ me: { ...ME, notice } });
+    render(<StaffPage />);
+    await press('Ask for leave');
+    expect(screen.getByText(`${text} One person can be off on a day. A partner decides.`)).toBeInTheDocument();
+  });
+
   test('cancels a request that is waiting', async () => {
     script({ me: { ...ME, requests: [{ request: 'AAAA2222', kind: 'half', from: '2026-12-05', to: '2026-12-05' }] }, cancel: { ok: true } });
     render(<StaffPage />);
@@ -187,11 +194,11 @@ describe('a member of staff', () => {
     expect(sent('cancel')).toEqual([{ token: TOKEN, pin: '4821', request: 'AAAA2222' }]);
   });
 
-  test('a phone a partner removed goes back to connecting, with the reason', async () => {
+  test('a phone a partner removed goes back to signing in, with the reason', async () => {
     script({ me: { ok: false, code: 'not_paired' } });
     render(<StaffPage />);
-    expect(await screen.findByRole('heading', { name: 'Connect your phone' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('This phone is not connected any more.');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('This phone was signed out.');
     expect(window.localStorage.getItem('bnb-staff-phone')).toBeNull();
   });
 
@@ -276,18 +283,16 @@ describe('a partner', () => {
     expect(screen.queryByRole('button', { name: /^Approve / })).toBeNull();
   });
 
-  test('gives a phone code and a new PIN, and removes phones only when sure', async () => {
-    script({ session, day: DAY, issuePairing: { ok: true, code: 'ABCD-2345', untilText: '1:33 pm' }, resetPin: { ok: true, pin: '7781' }, revokePhones: { ok: true, removed: 2 } });
+  test('gives a new PIN with its user, and signs phones out only when sure', async () => {
+    script({ session, day: DAY, resetPin: { ok: true, user: 'BNB-TARA', pin: '7781' }, revokePhones: { ok: true, removed: 2 } });
     render(<StaffPage />);
     await signIn();
-    await press('New phone code');
-    expect(await screen.findByText('Code for Tara Moon\'s phone: ABCD-2345. It works until 1:33 pm.')).toBeInTheDocument();
     await press('New PIN');
-    expect(await screen.findByText(/New PIN for Tara Moon: 7781/)).toBeInTheDocument();
-    await press('Remove phones');
+    expect(await screen.findByText('Tara Moon: user BNB-TARA, new PIN 7781. Tell them now; it is not shown again.')).toBeInTheDocument();
+    await press('Sign out phones');
     expect(sent('revokePhones')).toHaveLength(0);
-    await press('Yes, remove their phones');
-    expect(await screen.findByText('Tara Moon: 2 phones removed.')).toBeInTheDocument();
+    await press('Yes, sign out their phones');
+    expect(await screen.findByText('Tara Moon: 2 phones signed out. They need a new PIN to sign in again.')).toBeInTheDocument();
   });
 
   test('decides a request, with its warnings', async () => {
@@ -301,6 +306,18 @@ describe('a partner', () => {
     expect(sent('approve')).toEqual([{ ...own, scope: 'request', request: 'AAAA2222', code: 'UL' }]);
     await press('Decline: Tara Moon, Leave, Sat 5 Dec to Sun 6 Dec');
     expect(await screen.findByText(/^Declined: Tara Moon/)).toBeInTheDocument();
+  });
+
+  test('a worked weekly off can give a day back, or be a moved day off', async () => {
+    const request = { ...wants, kind: 'worked_off', to: '2026-12-05', days: 1 };
+    script({ session, day: { ...DAY, requests: [request] }, approve: { ok: true, state: 'approved' } });
+    render(<StaffPage />);
+    await signIn();
+    await press('Day off moved: Tara Moon, Worked on weekly off, Sat 5 Dec');
+    await screen.findByText(/^Approved: Tara Moon/);
+    await press('Approve: Tara Moon, Worked on weekly off, Sat 5 Dec');
+    await waitFor(() => expect(sent('approve')).toHaveLength(2));
+    expect(sent('approve')).toEqual([{ ...own, scope: 'request', request: 'AAAA2222', code: 'P' }, { ...own, scope: 'request', request: 'AAAA2222' }]);
   });
 
   test('a request without warnings is approved as it is', async () => {
@@ -444,12 +461,12 @@ describe('answers that come late', () => {
 
   test('after ten minutes the partner\'s screen empties itself, a new PIN with it', async () => {
     asPartner();
-    script({ session, day: DAY, resetPin: { ok: true, pin: '7781' } });
+    script({ session, day: DAY, resetPin: { ok: true, user: 'BNB-TARA', pin: '7781' } });
     const timers = jest.spyOn(window, 'setTimeout');
     render(<StaffPage />);
     await signIn();
     await press('New PIN');
-    await screen.findByText(/New PIN for Tara Moon: 7781/);
+    await screen.findByText(/new PIN 7781/);
     const [end] = timers.mock.calls.find(([, wait]) => wait === 600000);
     act(() => end());
     expect(screen.getByText('Signed out after ten minutes. Enter your PIN again.')).toBeInTheDocument();
@@ -457,13 +474,13 @@ describe('answers that come late', () => {
     timers.mockRestore();
   });
 
-  test('a browser that will not remember is found out before the code is used up', async () => {
+  test('a browser that will not remember is found out before it signs in', async () => {
     script({});
     const keep = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
     render(<StaffPage />);
-    userEvent.type(screen.getByLabelText('Code'), 'TARA2345');
-    userEvent.type(screen.getByLabelText('Your PIN'), '4821');
-    await press('Connect');
+    userEvent.type(screen.getByLabelText('User'), 'BNB-TARA');
+    userEvent.type(screen.getByLabelText('PIN'), '4821');
+    await press('Sign in');
     expect(screen.getByRole('status')).toHaveTextContent('This browser will not remember the phone.');
     expect(callAttendance).not.toHaveBeenCalled();
     keep.mockRestore();
@@ -483,7 +500,7 @@ describe('the route', () => {
     script({});
     document.head.insertAdjacentHTML('beforeend', '<meta name="robots" content="index, follow">');
     renderRoute('/staff');
-    expect(await screen.findByRole('heading', { name: 'Connect your phone' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     expect(document.title).toBe('Staff check-in | Blend N Bubbles');
     expect(screen.queryByRole('contentinfo')).toBeNull();

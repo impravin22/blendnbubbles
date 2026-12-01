@@ -113,7 +113,7 @@ function StaffHome({ phone, say, onLost }) {
     );
   }
   if (step?.kind === 'ask') {
-    return <RequestForm kind={step.ask} today={me.date} onBack={back} onReady={(fields) => go({ kind: 'pin', fields })} />;
+    return <RequestForm kind={step.ask} today={me.date} notice={me.notice} onBack={back} onReady={(fields) => go({ kind: 'pin', fields })} />;
   }
   if (step?.kind === 'pin') {
     const told = ({ kind, from, to }) => `Asked: ${kindText(kind).toLowerCase()}, ${spanText(from, to)}. A partner will decide.`;

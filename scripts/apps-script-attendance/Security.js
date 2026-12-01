@@ -1,5 +1,5 @@
 /**
- * Security: pure PIN, phone, pairing code and lockout rules. No Google
+ * Security: pure user name, PIN, phone and lockout rules. No Google
  * services, so plain Node can test it. The digest is passed in.
  */
 
@@ -15,8 +15,10 @@ const FORGET_TRIES_MS = 60 * 60 * 1000;
 const MAX_LOG_CELL_LENGTH = 200;
 const DRAW_SPACE = Math.pow(2, 32);
 
-const MAX_PHONES = 2;
-const PAIRING_MS = 15 * 60 * 1000;
+const MAX_PHONES = new Map([['staff', 2], ['partner', 6]]);
+/** Guessing from a phone nobody has signed in on is locked for longer than a slip on one's own. */
+const SIGN_IN_LOCK_MS = 60 * 60 * 1000;
+const USER_PREFIX = 'BNB-';
 /** No 0, 1, I, L or O, so a code survives being read out. */
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 8;
@@ -142,7 +144,20 @@ function pinFromHex_(hex, digits) {
 }
 
 /**
- * Takes a pairing code from random hexadecimal.
+ * Makes the user name a person signs in with: BNB- and their first name.
+ * @param {string} name The name on the Setup tab.
+ * @param {string} id The employee id, for a name that is taken or cannot be typed.
+ * @param {Array<string>} taken User names already given.
+ * @return {string} A user name.
+ */
+function userNameFor_(name, id, taken) {
+  const plain = function (text) { return String(text).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };
+  const first = USER_PREFIX + plain(String(name).trim().split(/\s+/)[0]);
+  return first !== USER_PREFIX && taken.indexOf(first) === -1 ? first : USER_PREFIX + plain(id);
+}
+
+/**
+ * Takes a short name for a request from random hexadecimal.
  * @param {string} hex 64 random hexadecimal characters.
  * @return {string} Eight characters, or blank when the caller must draw again.
  */
@@ -152,11 +167,6 @@ function codeFromHex_(hex) {
     .slice(0, CODE_LENGTH)
     .map(function (byte) { return CODE_ALPHABET[byte % CODE_ALPHABET.length]; });
   return letters.length === CODE_LENGTH ? letters.join('') : '';
-}
-
-/** @return {string} A pairing code as people read it, such as "ABCD-2345". */
-function spacedCode_(code) {
-  return code.slice(0, CODE_LENGTH / 2) + '-' + code.slice(CODE_LENGTH / 2);
 }
 
 /** @return {boolean} Whether a value is 64 lower case hexadecimal characters. */
@@ -185,8 +195,8 @@ function parsePhones_(text) {
   return Array.isArray(value) ? value.filter(isHash_) : [];
 }
 
-/** @return {?{hash: string, expires: number}} A pairing or session record that is still live. */
-function parsePairing_(text, nowMs) {
+/** @return {?{hash: string, expires: number}} A session record that is still live. */
+function parseSession_(text, nowMs) {
   const record = parseJson_(text);
   const isLive = isHash_(record.hash) && Number.isFinite(record.expires) && nowMs < record.expires;
   return isLive ? { hash: record.hash, expires: record.expires } : null;
@@ -215,7 +225,7 @@ function parseCaller_(key) {
 
 /** @return {boolean} Whether a stored session has this hash and is not over. */
 function isSessionLive_(text, hash, nowMs) {
-  const record = parsePairing_(text, nowMs);
+  const record = parseSession_(text, nowMs);
   return record !== null && constantTimeEquals_(record.hash, hash);
 }
 
@@ -309,7 +319,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     PIN_HASH_ITERATIONS, compareCodes_, constantTimeEquals_, bytesToHex_, hashPin_,
     makePinRecord_, isUsablePinRecord_, verifyPin_, isEasyPin_, pinFromHex_, codeFromHex_,
-    spacedCode_, findByHash_, parsePhones_, parsePairing_, parsePartners_, parseCaller_,
+    userNameFor_, findByHash_, parsePhones_, parseSession_, parsePartners_, parseCaller_,
     isSessionLive_, strictestAttempts_, lockState_, registerFailure_, logCell_, validEmails_,
   };
 }

@@ -28,6 +28,7 @@ function me_(request, person, batch) {
     }),
     balance: balanceOf_(batch, person),
     balanceMonth: lastMonth_(batch.today).tab,
+    notice: [NOTICE_ONE_DAY, NOTICE_TWO_DAYS, batch.settings().noticeDays],
   };
 }
 

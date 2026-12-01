@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createWorld, SCRIPT_FILES, FOLDER, BOOK_ID, PINS, TOKENS, PAIRING_CODE } = require('./fakes.js');
+const { createWorld, SCRIPT_FILES, FOLDER, BOOK_ID, PINS, TOKENS } = require('./fakes.js');
 const { SECRET_SALARY } = require('./fixtures.js');
 
 const read = (name) => fs.readFileSync(path.join(FOLDER, name), 'utf8');
@@ -13,7 +13,7 @@ const all = sources.map(([, text]) => text).join('\n');
 
 test('only the known functions can be called from outside', () => {
   const open = [...all.matchAll(/^function (\w+)/gm)].map((match) => match[1]).filter((name) => !name.endsWith('_'));
-  assert.deepEqual(open.sort(), ['checkSetup', 'createLog', 'doGet', 'doPost', 'installTrigger', 'issuePartnerPairing', 'issuePartnerPins',
+  assert.deepEqual(open.sort(), ['checkSetup', 'createLog', 'doGet', 'doPost', 'installTrigger', 'issuePartnerPins',
     'issuePins', 'nightly', 'resetPartnerPin', 'revokePartnerPhones']);
 });
 
@@ -67,7 +67,7 @@ test('nothing in the folder looks like a real sheet id, address or secret', () =
 
 test('a whole day leaves no PIN, token, session, code or salary in the logs, the mail to partners or the answers', () => {
   const world = createWorld();
-  world.allowPairing();
+  const { token } = world.signIn('DEMO-03');
   const { session } = world.login();
   const partner = (action, fields) => world.partner(action, fields, { session });
   const answers = [world.tap('DEMO-01', 'in', { pin: '0000' }), world.tap('DEMO-01', 'in'), world.me('DEMO-01'), world.tap('DEMO-02', 'in', { distance: null }),
@@ -80,7 +80,7 @@ test('a whole day leaves no PIN, token, session, code or salary in the logs, the
   world.books = {};
   answers.push(world.tap('DEMO-01', 'in'));
   const seen = JSON.stringify([answers, world.logs, world.mails, world.propWrites]);
-  for (const secret of [...Object.values(PINS), ...Object.values(TOKENS), session, PAIRING_CODE, String(SECRET_SALARY)]) {
+  for (const secret of [...Object.values(PINS), ...Object.values(TOKENS), session, token, String(SECRET_SALARY)]) {
     assert.equal(seen.includes(secret), false, secret);
   }
   assert.equal(world.logs.some((line) => /Tara|Leo|Mina|DEMO|Partner/.test(line)), false);
@@ -131,7 +131,7 @@ test('every action that can be sent has a rule, and no rule is open by mistake',
   assert.deepEqual(rules, [['me', 'any', 'none', false], ['tap', 'staff', 'pin', true], ['request', 'staff', 'pin', true],
     ['cancel', 'staff', 'pin', true], ['session', 'partner', 'pin', true], ['day', 'partner', 'session', false], ['signOut', 'partner', 'session', false],
     ['approve', 'partner', 'session', true], ['decline', 'partner', 'session', true], ['mark', 'partner', 'session', true],
-    ['issuePairing', 'partner', 'session', true], ['revokePhones', 'partner', 'session', true], ['resetPin', 'partner', 'session', true]]);
-  const sendable = [...new Set(peek('[...shapes_().keys()]').map((name) => name.split(' ')[0]))].filter((name) => name !== 'pair');
+    ['revokePhones', 'partner', 'session', true], ['resetPin', 'partner', 'session', true]]);
+  const sendable = [...new Set(peek('[...shapes_().keys()]').map((name) => name.split(' ')[0]))].filter((name) => name !== 'signIn');
   assert.deepEqual(sendable.sort(), rules.map(([action]) => action).sort());
 });

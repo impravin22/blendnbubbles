@@ -101,3 +101,8 @@ test('a half day and worked weekly off are not checked against notice or balance
   const facts = { days: 1, noticeDays: 0, noticeRule: 7, balance: 0, othersOff: [], maxOnLeave: 1 };
   assert.deepEqual([rules.warnings_({ ...facts, kind: 'half' }), rules.warnings_({ ...facts, kind: 'worked_off' })], [[], []]);
 });
+
+test('an absence never becomes paid leave, whoever asks, though a slip can be put right', () => {
+  for (const policy of ['partner', 'request', 'blank']) assert.equal(rules.judgeCell_('L', 'A', '', policy), 'absence');
+  for (const code of ['P', 'HD', 'UL', 'W']) assert.equal(rules.judgeCell_(code, 'A', '', 'partner'), 'write', code);
+});

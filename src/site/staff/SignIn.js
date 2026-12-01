@@ -6,17 +6,17 @@ import { refusalText } from './staffText';
 
 const WILL_NOT_REMEMBER = 'This browser will not remember the phone. Turn off private browsing, then try again.';
 
-/** Connects this phone to one person, with a partner's code and the person's PIN. */
-function PairPhone({ say, onPaired }) {
-  const [code, setCode] = useState('');
+/** Signs one person in on this phone, once, with their user and PIN. */
+function SignIn({ say, onSignedIn }) {
+  const [user, setUser] = useState('');
   const [pin, setPin] = useState('');
   const [isBusy, setBusy] = useState(false);
 
   const submit = async (event) => {
     event.preventDefault();
     if (isBusy) return;
-    if (!code.trim() || !/^(\d{4}|\d{6})$/.test(pin)) {
-      say('Type the code and your whole PIN.', true);
+    if (!user.trim() || !/^(\d{4}|\d{6})$/.test(pin)) {
+      say('Type your user and your whole PIN.', true);
       return;
     }
     if (!canRemember()) {
@@ -24,25 +24,25 @@ function PairPhone({ say, onPaired }) {
       return;
     }
     setBusy(true);
-    say('Connecting');
-    const answer = await callAttendance('pair', { code: code.trim(), pin });
+    say('Signing in');
+    const answer = await callAttendance('signIn', { user: user.trim(), pin });
     if (answer.ok && savePhone(answer)) {
-      onPaired();
+      onSignedIn();
       return;
     }
     setBusy(false);
     setPin('');
-    // A code of the wrong shape never reaches the check for a live one.
-    const refusal = answer.code === 'bad_request' ? { code: 'bad_code' } : answer;
+    // A user of the wrong shape never reaches the check for a real one.
+    const refusal = answer.code === 'bad_request' ? { code: 'wrong_sign_in' } : answer;
     say(answer.ok ? WILL_NOT_REMEMBER : refusalText(refusal), true);
   };
   return (
     <form className="st-step" onSubmit={submit} noValidate>
-      <StepTitle>Connect your phone</StepTitle>
-      <p className="quiet">You do this once. Ask a partner for a code; it works for 15 minutes.</p>
-      <Field label="Code" value={code} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={20} onChange={(event) => setCode(event.target.value)} />
+      <StepTitle>Sign in</StepTitle>
+      <p className="quiet">You do this once on each phone. After that only your PIN is asked for.</p>
+      <Field label="User" value={user} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} onChange={(event) => setUser(event.target.value)} />
       <Field
-        label="Your PIN"
+        label="PIN"
         className="st-pin"
         type="text"
         inputMode="numeric"
@@ -52,10 +52,10 @@ function PairPhone({ say, onPaired }) {
         onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))}
       />
       <div className="st-actions">
-        <button className="btn btn-main" type="submit" aria-disabled={isBusy || undefined}>{isBusy ? 'Connecting' : 'Connect'}</button>
+        <button className="btn btn-main" type="submit" aria-disabled={isBusy || undefined}>{isBusy ? 'Signing in' : 'Sign in'}</button>
       </div>
     </form>
   );
 }
 
-export default PairPhone;
+export default SignIn;

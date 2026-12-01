@@ -22,7 +22,7 @@ const PARTNERS = 'P1=First Partner, P2=Second Partner';
 const PINS = { 'DEMO-01': '4821', 'DEMO-02': '5930', 'DEMO-03': '6172', P1: '482193', P2: '705318' };
 const TOKENS = { 'DEMO-01': 'a1'.repeat(32), 'DEMO-02': 'b2'.repeat(32), 'DEMO-03': 'c3'.repeat(32), P1: 'd4'.repeat(32), P2: 'e5'.repeat(32) };
 const keyOf = (id) => (id.startsWith('P') ? 'partner:' : 'staff:') + id;
-const PAIRING_CODE = 'ABCD2345';
+const USERS = { 'DEMO-01': 'BNB-TARA', 'DEMO-02': 'BNB-LEO', 'DEMO-03': 'BNB-MINA', P1: 'P1', P2: 'P2' };
 const NIGHT_UID = '-700000000000000001';
 const LOG_FIELDS = ['timestamp', 'date', 'id', 'name', 'action', 'where', 'distance', 'old', 'code', 'by', 'note'];
 const LOG_HEADINGS = ['Timestamp', 'Date', 'ID', 'Name', 'Action', 'Where', 'Distance (m)', 'Old', 'New', 'By', 'Note'];
@@ -175,7 +175,7 @@ function createWorld(options = {}) {
   world.props = {
     ATTENDANCE_SHEET_ID: BOOK_ID, LOG_SHEET_ID: LOG_ID, NOTIFY_EMAILS: MAIL_TO, DRY_RUN: 'false', PARTNERS, NIGHT_TRIGGER_ID: NIGHT_UID,
     ...Object.fromEntries(Object.keys(PINS).flatMap((id) => [['PIN_' + keyOf(id), demoPinRecord(PINS[id], 'salt-' + id)],
-      ['PHONES_' + keyOf(id), JSON.stringify([sha(TOKENS[id])])]])),
+      ['PHONES_' + keyOf(id), JSON.stringify([sha(TOKENS[id])])], ['USER_' + keyOf(id), USERS[id]]])),
     ...options.props,
   };
   world.books[BOOK_ID] = new FakeBook(world, BOOK_ID, attendanceGrids(options), options.zone);
@@ -216,7 +216,7 @@ function helpers(world) {
     cancel: (id, request) => post({ action: 'cancel', token: TOKENS[id], pin: PINS[id], request }),
     /** A partner action in a fresh session, or in the session given. */
     partner: (action, fields, { id = 'P1', session = login(id).session } = {}) => post({ action, token: TOKENS[id], session, ...fields }),
-    pair: (code = PAIRING_CODE, pin = PINS['DEMO-01']) => post({ action: 'pair', code, pin }),
+    signIn: (id = 'DEMO-01', pin = PINS[id], user = USERS[id]) => post({ action: 'signIn', user, pin }),
     mark: (tabName, name, day) => { const at = cell(tabName, name, day); return tab(tabName).value(at.row, at.column); },
     setMark: (tabName, name, day, value) => { const at = cell(tabName, name, day); tab(tabName).grid[at.row - 1][at.column - 1] = value; },
     setFormula: (tabName, name, day, formula) => { const at = cell(tabName, name, day); tab(tabName).formulas[at.row + ',' + at.column] = formula; },
@@ -225,9 +225,6 @@ function helpers(world) {
     snapshot: () => JSON.stringify(world.books[BOOK_ID].sheets.map((sheet) => [sheet.name, sheet.grid, sheet.formulas])),
     attendanceWrites: () => world.ops.filter((op) => op.type === 'write' && op.book === BOOK_ID),
     asOwner: () => { world.activeUser = OWNER; },
-    allowPairing: (id = 'DEMO-01', minutes = 15) => {
-      world.props['PAIR_' + keyOf(id)] = JSON.stringify({ hash: sha(PAIRING_CODE), expires: world.now.getTime() + minutes * 60000 });
-    },
     night: () => world.app.nightly({ triggerUid: NIGHT_UID }),
     later: (iso) => { world.now = new Date(iso); },
     /** A value from the script's shared scope, constants included. */
@@ -235,5 +232,5 @@ function helpers(world) {
   };
 }
 
-module.exports = { createWorld, SCRIPT_FILES, FOLDER, BOOK_ID, LOG_ID, OWNER, MAIL_TO, TOKENS, PINS, PAIRING_CODE, NIGHT_UID,
+module.exports = { createWorld, SCRIPT_FILES, FOLDER, BOOK_ID, LOG_ID, OWNER, MAIL_TO, TOKENS, PINS, USERS, NIGHT_UID,
   LOG_FIELDS, REQUEST_FIELDS, keyOf, sha };

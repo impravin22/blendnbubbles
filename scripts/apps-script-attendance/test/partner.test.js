@@ -222,48 +222,34 @@ test('day says holiday, weekly off, closed and future, and still lists people wh
   assert.equal(world.partner('day', { date: '2026-02-30' }).code, 'bad_request');
 });
 
-test('issuePairing gives a one-time staff code for fifteen minutes and stores only its hash', () => {
-  const world = createWorld();
-  const reply = world.partner('issuePairing', { employee: 'DEMO-01' });
-  assert.deepEqual([reply.ok, reply.name, reply.untilText], [true, 'Tara Moon', '12:07 pm']);
-  assert.match(reply.code, /^[2-9A-Z]{4}-[2-9A-Z]{4}$/);
-  assert.equal(JSON.stringify([world.props, world.logRows()]).includes(reply.code.replace('-', '')), false);
-  assert.deepEqual([world.logRows().at(-1).action, world.logRows().at(-1).by], ['pairing code', 'P1']);
-  assert.equal(world.pair(reply.code).ok, true);
-  assert.equal(world.pair(reply.code).code, 'bad_code');
-});
-
-test('a new pairing code replaces the last, needs a PIN, and is only for active staff, never a partner', () => {
+test('a new PIN is only for active staff, never a partner, and gives a user to someone new', () => {
   const world = createWorld({ staff: staffWith([{}, {}, { status: 'Left' }]) });
-  const [first, second] = [1, 2].map(() => world.partner('issuePairing', { employee: 'DEMO-01' }).code);
-  assert.equal(world.pair(first).code, 'bad_code');
-  assert.equal(world.pair(second).ok, true);
-  delete world.props['PIN_staff:DEMO-02'];
-  assert.equal(world.partner('issuePairing', { employee: 'DEMO-02' }).code, 'no_pin');
   for (const employee of ['DEMO-03', 'DEMO-99', 'P1']) {
-    assert.equal(world.partner('issuePairing', { employee }).code, 'unknown_person', employee);
     assert.equal(world.partner('resetPin', { employee }).code, 'unknown_person', employee);
   }
-  assert.deepEqual(Object.keys(world.props).filter((key) => key.startsWith('PAIR_partner')), []);
+  delete world.props['USER_staff:DEMO-02'];
+  delete world.props['PIN_staff:DEMO-02'];
+  const { user, pin } = world.partner('resetPin', { employee: 'DEMO-02' });
+  assert.equal(user, 'BNB-LEO');
+  assert.equal(world.signIn('DEMO-02', pin, user).ok, true);
 });
 
 test('resetPin gives a new PIN once, kills the old one, unlocks the name and logs no PIN', () => {
   const world = createWorld();
   for (let tries = 0; tries < 5; tries += 1) world.tap('DEMO-01', 'in', { pin: '0000' });
-  const { ok, name, pin } = world.partner('resetPin', { employee: 'DEMO-01' });
-  assert.deepEqual([ok, name], [true, 'Tara Moon']);
+  const { ok, name, user, pin } = world.partner('resetPin', { employee: 'DEMO-01' });
+  assert.deepEqual([ok, name, user], [true, 'Tara Moon', 'BNB-TARA']);
   assert.match(pin, /^\d{4}$/);
   if (pin !== PINS['DEMO-01']) assert.equal(world.tap('DEMO-01', 'in').code, 'wrong_pin');
   assert.equal(world.tap('DEMO-01', 'in', { pin }).ok, true);
   assert.deepEqual([world.logRows().find((row) => row.action === 'PIN reset').by, JSON.stringify(world.logs).includes(pin)], ['P1', false]);
 });
 
-test('revokePhones cuts every staff phone and waiting code at once, even for someone who left, and never a partner\'s', () => {
+test('revokePhones cuts every staff phone and the PIN at once, even for someone who left, and never a partner\'s', () => {
   const world = createWorld({ staff: staffWith([{ status: 'Left' }]) });
-  world.allowPairing();
   assert.deepEqual(world.partner('revokePhones', { employee: 'DEMO-01' }), { ok: true, removed: 1 });
   assert.equal(world.me('DEMO-01').code, 'not_paired');
-  assert.equal(world.pair().code, 'bad_code');
+  assert.equal(world.signIn().code, 'wrong_sign_in');
   assert.equal(world.me('DEMO-02').ok, true);
   assert.deepEqual(world.partner('revokePhones', { employee: 'P2' }), { ok: true, removed: 0 });
   assert.equal(world.me('P2').ok, true);
@@ -289,4 +275,29 @@ test('a revoked partner phone ends its session', () => {
   const { session } = world.login();
   world.props['PHONES_partner:P1'] = JSON.stringify([sha('another phone')]);
   assert.equal(world.partner('day', { date: '2026-12-03' }, { session }).code, 'not_paired');
+});
+
+test('a partner cannot turn an absence into paid leave', () => {
+  const world = createWorld();
+  world.setMark('Dec', 'Tara Moon', 2, 'A');
+  assert.deepEqual(world.partner('mark', { employee: 'DEMO-01', date: '2026-12-02', code: 'L' }), { ok: false, code: 'absence_stays' });
+  assert.equal(world.mark('Dec', 'Tara Moon', 2), 'A');
+  assert.equal(world.partner('mark', { employee: 'DEMO-01', date: '2026-12-02', code: 'P' }).ok, true);
+});
+
+test('a worked weekly off is WW, or P when the day off was moved', () => {
+  for (const [code, mark] of [[undefined, 'WW'], ['WW', 'WW'], ['P', 'P']]) {
+    const world = createWorld({ now: '2026-12-01T06:30:00Z' });
+    world.tap('DEMO-01', 'in');
+    const { request } = world.requests()[0];
+    assert.equal(world.partner('approve', { scope: 'request', request, ...(code ? { code } : {}) }).ok, true);
+    assert.equal(world.mark('Dec', 'Tara Moon', 1), mark);
+    for (const wrong of ['L', 'UL']) assert.equal(world.partner('approve', { scope: 'request', request, code: wrong }).code, 'bad_request');
+  }
+});
+
+test('leave cannot be approved as P or WW', () => {
+  const world = createWorld();
+  const { request } = world.ask('DEMO-01', { kind: 'leave', from: '2026-12-10', to: '2026-12-10' });
+  for (const code of ['P', 'WW']) assert.equal(world.partner('approve', { scope: 'request', request, code }).code, 'bad_request');
 });

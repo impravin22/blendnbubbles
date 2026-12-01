@@ -150,12 +150,11 @@ test('validEmails_ keeps plain addresses only', () => {
   assert.deepEqual(security.validEmails_(null), []);
 });
 
-test('codeFromHex_ draws eight clear characters and normalCode_ forgives how it is typed', () => {
+test('codeFromHex_ draws eight clear characters', () => {
   const code = security.codeFromHex_('00'.repeat(32));
   assert.equal(code, '2'.repeat(8));
   assert.match(security.codeFromHex_(digestHex('anything')), /^[2-9A-HJKMNP-Z]{8}$/);
   assert.equal(security.codeFromHex_('ff'.repeat(32)), '');
-  assert.equal(security.spacedCode_('ABCD2345'), 'ABCD-2345');
 });
 
 test('findByHash_ returns the one owner of a hash and nothing for a stranger', () => {
@@ -166,14 +165,14 @@ test('findByHash_ returns the one owner of a hash and nothing for a stranger', (
   assert.equal(security.findByHash_(owners, ''), null);
 });
 
-test('parsePhones_ keeps only well formed hashes and parsePairing_ only a live record', () => {
+test('parsePhones_ keeps only well formed hashes and parseSession_ only a live record', () => {
   const hash = digestHex('x');
   assert.deepEqual(security.parsePhones_(JSON.stringify([hash, 'short', 7])), [hash]);
   for (const bad of [null, '', 'x', '{}', '"a"']) assert.deepEqual(security.parsePhones_(bad), []);
   const live = JSON.stringify({ hash, expires: 5000 });
-  assert.deepEqual(security.parsePairing_(live, 4999), { hash, expires: 5000 });
-  assert.equal(security.parsePairing_(live, 5000), null);
-  for (const bad of [null, 'x', '{}', JSON.stringify({ hash: 'x', expires: 9e9 })]) assert.equal(security.parsePairing_(bad, 1), null);
+  assert.deepEqual(security.parseSession_(live, 4999), { hash, expires: 5000 });
+  assert.equal(security.parseSession_(live, 5000), null);
+  for (const bad of [null, 'x', '{}', JSON.stringify({ hash: 'x', expires: 9e9 })]) assert.equal(security.parseSession_(bad, 1), null);
 });
 
 test('parsePartners_ reads ids and display names and drops anything odd', () => {
@@ -195,4 +194,12 @@ test('isSessionLive_ needs the right hash, before its time', () => {
   assert.equal(security.isSessionLive_(stored, digestHex('s'), 5000), false);
   assert.equal(security.isSessionLive_(stored, digestHex('t'), 1), false);
   for (const bad of [null, '', '{}', 'x']) assert.equal(security.isSessionLive_(bad, digestHex('s'), 1), false);
+});
+
+test('userNameFor_ is BNB- and a first name, or the id when that is taken or cannot be typed', () => {
+  assert.equal(security.userNameFor_('Tara Moon', 'BB-01', []), 'BNB-TARA');
+  assert.equal(security.userNameFor_('  tara ', 'BB-01', []), 'BNB-TARA');
+  assert.equal(security.userNameFor_('Tara Cup', 'BB-04', ['BNB-TARA']), 'BNB-BB-04');
+  assert.equal(security.userNameFor_('टारा', 'BB 05', []), 'BNB-BB-05');
+  assert.equal(security.userNameFor_("O'Neil Z", 'BB-06', []), 'BNB-O-NEIL');
 });

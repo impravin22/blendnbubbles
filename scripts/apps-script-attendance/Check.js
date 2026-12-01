@@ -57,8 +57,15 @@ function staffFindings_(batch) {
     ['No usable joining date', idsWhere_(active, function (person) { return person.joined === ''; })],
     ['Weekly off is not a day', idsWhere_(active, function (person) { return person.weeklyOff === null; })],
     ['No PIN yet', idsWhere_(active, function (person) { return !hasPin_(person); })],
-    ['Phones paired', phonesText_(active)],
+    ['Users', usersText_(active)],
+    ['Phones signed in', phonesText_(active)],
   ];
+}
+
+/** @return {string} Who has a user name; the names themselves stay out of the log. */
+function usersText_(people) {
+  const without = people.filter(function (person) { return !readProperty_(PREFIX_USER + keyOf_(person)); });
+  return people.length - without.length + ' of ' + people.length;
 }
 
 /** @return {string} How many phones each person has. */
@@ -167,7 +174,7 @@ function settingFindings_() {
   return [
     ['Partners', idsWhere_(partners, function () { return true; })],
     ['No partner PIN yet', idsWhere_(partners, function (partner) { return !hasPin_(partner); })],
-    ['Partner phones paired', phonesText_(partners)],
+    ['Partner phones signed in', phonesText_(partners)],
     ['NOTIFY_EMAILS', String(validEmails_(readProperty_(PROP_EMAILS)).length || NONE)],
     ['Evening trigger', isInstalled ? 'installed' : 'not installed'],
     ['DRY_RUN', isTrial_() ? 'on, the month tabs are not written' : 'off'],

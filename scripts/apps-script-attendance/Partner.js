@@ -5,7 +5,6 @@
  */
 const ACTION_MARK = 'mark';
 const ACTION_APPROVED = 'approved';
-const ACTION_PAIRING = 'pairing code';
 const ACTION_REVOKED = 'phones removed';
 const ACTION_PIN_RESET = 'PIN reset';
 const SKIP_PROBLEM = 'sheet_problem';
@@ -13,6 +12,7 @@ const SKIP_PROBLEM = 'sheet_problem';
 const VERDICT_CODES = new Map([
   ['formula', 'has_formula'],
   ['odd', 'odd_cell'],
+  ['absence', 'absence_stays'],
   ['marked', 'already_marked'],
   ['same', 'already_marked'],
 ]);
@@ -158,17 +158,7 @@ function staffNamed_(request, batch) {
   return activePerson_(batch.staff(), request.employee);
 }
 
-/** Gives a one-time code that pairs one phone of a member of staff. */
-function issuePairing_(request, partner, batch) {
-  const person = staffNamed_(request, batch);
-  if (!person) return refuse_('unknown_person');
-  if (!hasPin_(person)) return refuse_('no_pin');
-  const issued = issueCode_(person);
-  tryToLog_(batch, person, ACTION_PAIRING, { by: partner.id });
-  return { ok: true, name: person.name, code: issued.code, untilText: issued.untilText };
-}
-
-/** Cuts off every phone of a member of staff, whether or not they have left. */
+/** Cuts off every phone of a member of staff, whether or not they have left, and ends their PIN. */
 function revokePhones_(request, partner, batch) {
   const removed = removePhones_({ role: ROLE_STAFF, id: request.employee });
   tryToLog_(batch, { id: request.employee, name: '' }, ACTION_REVOKED, { by: partner.id, note: 'Phones removed: ' + removed });
@@ -182,5 +172,5 @@ function resetPin_(request, partner, batch) {
   const pin = newPin_(ROLE_STAFF);
   storePin_(person, pin);
   tryToLog_(batch, person, ACTION_PIN_RESET, { by: partner.id });
-  return { ok: true, name: person.name, pin: pin };
+  return { ok: true, name: person.name, user: userOf_(person), pin: pin };
 }

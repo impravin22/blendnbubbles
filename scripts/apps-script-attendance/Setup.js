@@ -1,7 +1,7 @@
 /**
  * Setup: what is run in the script editor, signed in as the shop account. Each
- * function refuses everyone else. PINs and pairing codes are only ever emailed
- * to the shop account: the editor's log is kept, so it is no place for one.
+ * function refuses everyone else. PINs are only ever emailed to the shop account:
+ * the editor's log is kept, so it is no place for one.
  *
  * The Run button cannot pass an argument, so functions about one partner take
  * the id from the FOR_PARTNER property when they are given none.
@@ -77,8 +77,8 @@ function givePins_(people) {
     return;
   }
   const pins = people.map(function (person) { return newPin_(person.role); });
-  const lines = people.map(function (person, index) { return nameLine_(person) + pins[index]; });
-  mailShop_('Check-in PINs', lines.concat('', 'Tell each person theirs, then delete this email and empty the bin.').join('\n'));
+  const lines = people.map(function (person, index) { return nameLine_(person) + 'user ' + userOf_(person) + ', PIN ' + pins[index]; });
+  mailShop_('Check-in users and PINs', lines.concat('', 'Tell each person theirs, then delete this email and empty the bin.').join('\n'));
   people.forEach(function (person, index) { storePin_(person, pins[index]); });
   Logger.log('PINs sent to the shop account: ' + people.length);
 }
@@ -89,26 +89,13 @@ function nameLine_(person) {
 }
 
 /**
- * Emails the shop account a one-time code that pairs one of a partner's phones.
- * @param {string=} partnerId The id; FOR_PARTNER when left out.
- */
-function issuePartnerPairing(partnerId) {
-  requireOwner_();
-  const partner = listedPartner_(partnerId);
-  if (!hasPin_(partner)) throw new Error('This partner has no PIN yet. Run issuePartnerPins first.');
-  const issued = issueCode_(partner);
-  mailShop_('Pairing code', nameLine_(partner) + issued.code + '\n\nIt pairs one phone, once, until ' + issued.untilText + '.');
-  Logger.log('Pairing code sent to the shop account.');
-}
-
-/**
- * Cuts off every phone of one partner at once, listed or not.
+ * Cuts off every phone of one partner at once, listed or not, and ends their PIN.
  * @param {string=} partnerId The id; FOR_PARTNER when left out.
  */
 function revokePartnerPhones(partnerId) {
   requireOwner_();
   const id = targetId_(partnerId);
-  // Inside the lock, so a pairing already under way cannot put a phone back.
+  // Inside the lock, so a sign-in already under way cannot put a phone back.
   const removed = withLock_(function () { return removePhones_({ role: ROLE_PARTNER, id: id }); });
   if (typeof removed !== 'number') throw new Error('Something else was running. Run this again.');
   tryToLog_(newBatch_(), { id: id, name: '' }, ACTION_REVOKED, { note: 'Phones removed: ' + removed });

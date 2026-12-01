@@ -8,6 +8,8 @@ const KNOWN_MARKS = ['P', 'HD', 'W', 'WW', 'H', 'L', 'UL', 'A'];
 const CODE_PRESENT = 'P';
 const CODE_HOLIDAY = 'H';
 const CODE_WEEK_OFF = 'W';
+const CODE_ABSENT = 'A';
+const CODE_LEAVE = 'L';
 
 /** Who is writing: the script by itself, an approved request, or a partner. */
 const POLICY_BLANK = 'blank';
@@ -19,12 +21,15 @@ const REQUEST_REPLACES = new Map([
   ['UL', ['P']],
   ['HD', ['P']],
   ['WW', ['W']],
+  ['P', ['W']],
 ]);
 
 const KIND_LEAVE = 'leave';
 const KIND_HALF = 'half';
 const KIND_WORKED_OFF = 'worked_off';
 const REQUEST_CODES = new Map([[KIND_LEAVE, 'L'], [KIND_HALF, 'HD'], [KIND_WORKED_OFF, 'WW']]);
+/** What a partner may pick instead: unpaid leave, or P when the day off was moved (Policy 2). */
+const OTHER_CODES = new Map([[KIND_LEAVE, 'UL'], [KIND_WORKED_OFF, 'P']]);
 const STATUS_WAITING = 'waiting';
 const STATUS_APPROVED = 'approved';
 const STATUS_DECLINED = 'declined';
@@ -54,7 +59,7 @@ function mayReplace_(code, mark, policy) {
  * @param {*} value What the cell holds.
  * @param {string} formula The cell's formula.
  * @param {string} policy One of the POLICY_ values; anything else may not replace.
- * @return {string} "write", "same", "marked", "formula" or "odd".
+ * @return {string} "write", "same", "marked", "absence", "formula" or "odd".
  */
 function judgeCell_(code, value, formula, policy) {
   if (formula !== '') return 'formula';
@@ -62,6 +67,8 @@ function judgeCell_(code, value, formula, policy) {
   const mark = knownMark_(value);
   if (mark === '') return 'odd';
   if (mark === code) return 'same';
+  // Policy 6: an absence is never turned into paid leave afterwards, by anyone.
+  if (mark === CODE_ABSENT && code === CODE_LEAVE) return 'absence';
   return mayReplace_(code, mark, policy) ? 'write' : 'marked';
 }
 

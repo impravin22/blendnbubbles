@@ -118,7 +118,7 @@ test('every read and write for a tap, a request and a cancel happens inside the 
 test('me returns only the person\'s own name, day, waiting requests and balance', () => {
   const world = createWorld({ summary: { balances: { 'Tara Moon': 3.5, 'Leo Pearl': 8 } } });
   const blank = { ok: true, role: 'staff', name: 'Tara Moon', date: '2026-12-03', dayText: 'Thursday 3 December', isIn: false, inAt: '', outAt: '',
-    isWeeklyOff: false, requests: [], balance: 3.5, balanceMonth: 'Nov' };
+    isWeeklyOff: false, requests: [], balance: 3.5, balanceMonth: 'Nov', notice: [2, 7, 7] };
   assert.deepEqual(world.me('DEMO-01'), blank);
   world.tap('DEMO-02', 'in');
   world.ask('DEMO-02', { kind: 'half', from: '2026-12-10' });
@@ -284,4 +284,9 @@ test('joining dates are read in the spreadsheet\'s own time zone, and the Setup 
   const world = createWorld({ zone, setupRowsAbove: 9, setupColsBefore: 3, staff: staffWith([{ joined: '2026-12-03' }, { joined: '2026-12-04' }]) });
   assert.equal(world.tap('DEMO-01', 'in').ok, true);
   assert.equal(world.tap('DEMO-02', 'in').code, 'not_active');
+});
+
+test('me tells staff how far ahead to ask, with Setup\'s figure for three days or more', () => {
+  assert.deepEqual(createWorld({ settings: [['Notice required for 3+ consecutive leave days', 15]] }).me('DEMO-01').notice, [2, 7, 15]);
+  assert.deepEqual(createWorld({ settings: [] }).me('DEMO-01').notice, [2, 7, null]);
 });

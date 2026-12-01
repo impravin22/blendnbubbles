@@ -18,11 +18,11 @@ const REFUSALS = Object.freeze({
   offline: 'No answer. Check your connection, then try again.',
   busy: 'Someone else is checking in. Try again.',
   no_pin: 'No PIN is set yet. Ask a partner.',
-  not_paired: 'This phone is not connected any more. Ask a partner for a new code.',
+  not_paired: 'This phone was signed out. Ask a partner for a new PIN, then sign in again.',
   not_active: 'You are not on the staff list today. Ask a partner.',
   not_allowed: 'This phone cannot do that.',
-  bad_code: 'That code is wrong or has run out. Ask a partner for a new one.',
-  too_many_phones: 'You already have two phones. Ask a partner to remove one.',
+  wrong_sign_in: 'That user and PIN do not match. Ask a partner if you are not sure.',
+  too_many_phones: 'You are signed in on too many phones. Ask a partner to remove them.',
   session_expired: 'Signed out after ten minutes. Enter your PIN again.',
   date_past: 'Pick today or a later day.',
   date_future: 'That day has not come yet.',
@@ -36,6 +36,7 @@ const REFUSALS = Object.freeze({
   too_many_requests: 'Ten requests are waiting. Ask a partner to decide those first.',
   already_decided: 'That was decided already.',
   has_formula: 'That day holds a formula in the sheet, so it was left alone.',
+  absence_stays: 'An absence cannot become paid leave afterwards.',
   odd_cell: 'That day holds something unusual in the sheet, so it was left alone.',
   unknown_person: 'That person is not on the staff list.',
   unknown_request: 'That request is gone.',
@@ -52,6 +53,12 @@ export function dateText(dateKey) {
 /** @returns {string} One day, or the first and last of several. */
 export function spanText(from, to) {
   return from === to ? dateText(from) : `${dateText(from)} to ${dateText(to)}`;
+}
+
+/** @returns {string} How far ahead to ask, as the shop's policy says; nothing for a figure the sheet lacks. */
+export function noticeText([oneDay, twoDays, more]) {
+  const longest = more === null ? '' : `, ${daysText(more)} ahead for three or more`;
+  return `Ask ${daysText(oneDay)} ahead for one day, ${daysText(twoDays)} for two${longest}.`;
 }
 
 /** @returns {string} A number of days. */

@@ -28,7 +28,7 @@ function PersonMore({ person, date, isOpen, isBusy, act }) {
       return;
     }
     setSure(false);
-    await act('revokePhones', about, ({ removed }) => `${person.name}: ${removed === 1 ? '1 phone' : `${removed} phones`} removed.`);
+    await act('revokePhones', about, ({ removed }) => `${person.name}: ${removed === 1 ? '1 phone' : `${removed} phones`} signed out. They need a new PIN to sign in again.`);
   };
   return (
     <div className="st-more">
@@ -44,9 +44,8 @@ function PersonMore({ person, date, isOpen, isBusy, act }) {
         </div>
       ) : null}
       <div className="st-actions">
-        <Action className="btn btn-more" isBusy={isBusy} onClick={() => act('issuePairing', about, (answer) => `Code for ${person.name}'s phone: ${answer.code}. It works until ${answer.untilText}.`)}>New phone code</Action>
-        <Action className="btn btn-more" isBusy={isBusy} onClick={() => act('resetPin', about, (answer) => `New PIN for ${person.name}: ${answer.pin}. Tell them now; it is not shown again.`)}>New PIN</Action>
-        <Action className="btn btn-more" isBusy={isBusy} onClick={removePhones}>{isSure ? 'Yes, remove their phones' : 'Remove phones'}</Action>
+        <Action className="btn btn-more" isBusy={isBusy} onClick={() => act('resetPin', about, (answer) => `${person.name}: user ${answer.user}, new PIN ${answer.pin}. Tell them now; it is not shown again.`)}>New PIN</Action>
+        <Action className="btn btn-more" isBusy={isBusy} onClick={removePhones}>{isSure ? 'Yes, sign out their phones' : 'Sign out phones'}</Action>
       </div>
     </div>
   );

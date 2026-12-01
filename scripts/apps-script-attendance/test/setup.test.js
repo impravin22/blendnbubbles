@@ -14,7 +14,7 @@ test('every set-up function refuses anyone but the shop account, and changes not
   for (const user of ['', 'stranger@example.com', 'one@example.com']) {
     const world = createWorld();
     world.activeUser = user;
-    for (const name of ['createLog', 'issuePins', 'issuePartnerPins', 'resetPartnerPin', 'issuePartnerPairing', 'revokePartnerPhones',
+    for (const name of ['createLog', 'issuePins', 'issuePartnerPins', 'resetPartnerPin', 'revokePartnerPhones',
       'installTrigger', 'checkSetup']) {
       assert.throws(() => world.app[name]('P1'), /Only the shop account/, name);
     }
@@ -48,7 +48,7 @@ test('issuePins emails only the shop account and stores only hashes', () => {
   ['DEMO-01', 'DEMO-02', 'DEMO-03'].forEach((id) => { delete world.props['PIN_staff:' + id]; });
   world.app.issuePins();
   assert.deepEqual(world.mails.map((mail) => mail.to), [OWNER]);
-  const pins = [...bodyOf(world).matchAll(/(DEMO-0\d)\): (\d{4})\n/g)].map((match) => [match[1], match[2]]);
+  const pins = [...bodyOf(world).matchAll(/(DEMO-0\d)\): user (BNB-[A-Z]+), PIN (\d{4})\n/g)].map((match) => [match[1], match[3]]);
   assert.deepEqual(pins.map(([id]) => id), ['DEMO-01', 'DEMO-02']);
   assert.equal(world.tap('DEMO-01', 'in', { pin: pins[0][1] }).ok, true);
   assert.equal(world.props['PIN_staff:DEMO-03'], undefined);
@@ -58,7 +58,7 @@ test('issuePartnerPins gives each partner without one six digits', () => {
   const world = owned();
   delete world.props['PIN_partner:P2'];
   world.app.issuePartnerPins();
-  const [, pin] = /P2\): (\d{6})\n/.exec(bodyOf(world));
+  const [, pin] = /P2\): user P2, PIN (\d{6})\n/.exec(bodyOf(world));
   assert.doesNotMatch(bodyOf(world), /P1/);
   assert.equal(world.login('P2', pin).ok, true);
   assert.equal(world.login('P1').ok, true);
@@ -89,35 +89,18 @@ test('resetPartnerPin kills the old PIN, unlocks and leaves the phones alone', (
   for (let tries = 0; tries < 5; tries += 1) world.login('P1', '000000');
   world.mails.length = 0;
   world.app.resetPartnerPin('P1');
-  const [, pin] = /P1\): (\d{6})\n/.exec(bodyOf(world));
+  const [, pin] = /P1\): user P1, PIN (\d{6})\n/.exec(bodyOf(world));
   if (pin !== PINS.P1) assert.equal(world.login().code, 'wrong_pin');
   assert.equal(world.login('P1', pin).ok, true);
 });
 
-test('issuePartnerPairing emails a one-time code to the shop account and stores only its hash', () => {
-  const world = owned();
-  world.app.issuePartnerPairing('P2');
-  assert.deepEqual(world.mails.map((mail) => mail.to), [OWNER]);
-  assert.match(bodyOf(world), /12:07 pm/);
-  assert.equal(JSON.stringify(world.props).includes(codeIn(world).replace('-', '')), false);
-  assert.equal(world.pair(codeIn(world), PINS.P2).role, 'partner');
-  assert.equal(world.pair(codeIn(world), PINS.P2).code, 'bad_code');
-});
-
-test('a partner needs a PIN before a pairing code', () => {
-  const world = owned();
-  delete world.props['PIN_partner:P1'];
-  assert.throws(() => world.app.issuePartnerPairing('P1'), /PIN/);
-});
-
-test('revokePartnerPhones ends every phone, code and session of that partner, listed or not', () => {
+test('revokePartnerPhones ends every phone, the PIN and the session of that partner, listed or not', () => {
   const world = owned();
   const { session } = world.login();
-  world.allowPairing('P1');
   world.props.PARTNERS = 'P2=Second Partner';
   world.app.revokePartnerPhones('P1');
   assert.equal(world.partner('day', { date: '2026-12-03' }, { session }).code, 'not_paired');
-  assert.equal(world.pair(undefined, PINS.P1).code, 'bad_code');
+  assert.equal(world.signIn('P1').code, 'wrong_sign_in');
   assert.equal(world.login('P2').ok, true);
   assert.equal(world.logRows()[0].action, 'phones removed');
 });
@@ -125,9 +108,9 @@ test('revokePartnerPhones ends every phone, code and session of that partner, li
 test('the Run button takes the id from FOR_PARTNER, once', () => {
   const world = owned({ props: { FOR_PARTNER: ' P2 ' } });
   world.app.resetPartnerPin();
-  assert.match(bodyOf(world), /Second Partner \(P2\): \d{6}/);
+  assert.match(bodyOf(world), /Second Partner \(P2\): user P2, PIN \d{6}/);
   assert.equal(world.props.FOR_PARTNER, undefined);
-  for (const name of ['resetPartnerPin', 'issuePartnerPairing', 'revokePartnerPhones']) {
+  for (const name of ['resetPartnerPin', 'revokePartnerPhones']) {
     assert.throws(() => world.app[name](), /FOR_PARTNER/, name);
   }
 });
@@ -136,7 +119,6 @@ test('an unlisted or odd partner id is refused, and a staff id is not a partner'
   const world = owned();
   for (const id of ['P9', 'DEMO-01', '', '=1', {}]) {
     assert.throws(() => world.app.resetPartnerPin(id));
-    assert.throws(() => world.app.issuePartnerPairing(id));
   }
   assert.equal(world.mails.length, 0);
 });

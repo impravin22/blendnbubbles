@@ -1,6 +1,6 @@
 'use strict';
 
-/** Pairing, PINs, locks, sessions and who may do what. */
+/** Signing in, PINs, locks, sessions and who may do what. */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,7 +16,7 @@ const STAFF_ACTIONS = [{ action: 'tap', kind: 'in', distance: null }, { action: 
 const PARTNER_ACTIONS = [{ action: 'day', date: '2026-12-03' }, { action: 'approve', scope: 'request', request: 'ABCD2345' },
   { action: 'approve', scope: 'person', date: '2026-12-03', employee: 'DEMO-01' }, { action: 'approve', scope: 'at_shop', date: '2026-12-03' },
   { action: 'decline', request: 'ABCD2345' }, { action: 'mark', date: '2026-12-03', employee: 'DEMO-01', code: 'A' },
-  { action: 'issuePairing', employee: 'DEMO-01' }, { action: 'revokePhones', employee: 'DEMO-01' }, { action: 'resetPin', employee: 'DEMO-01' }];
+  { action: 'revokePhones', employee: 'DEMO-01' }, { action: 'resetPin', employee: 'DEMO-01' }];
 
 test('doGet is a liveness line and nothing else, whatever is asked', () => {
   const world = createWorld();
@@ -27,7 +27,7 @@ test('doGet is a liveness line and nothing else, whatever is asked', () => {
   assert.equal(world.ops.length, 0);
 });
 
-test('a phone that is not paired learns nothing from any action and reads no sheet', () => {
+test('a phone that is not signed in learns nothing from any action and reads no sheet', () => {
   const world = createWorld();
   for (const body of [{ action: 'me' }, ...STAFF_ACTIONS.map((one) => ({ ...one, pin: '4821' })), { action: 'session', pin: '482193' },
     ...PARTNER_ACTIONS.map((one) => ({ ...one, session: STRANGER }))]) {
@@ -103,8 +103,7 @@ test('a session belongs to one partner on one phone, and losing the cache ends i
   const world = createWorld();
   const { session } = world.login('P1');
   assert.equal(world.partner('day', { date: '2026-12-03' }, { id: 'P2', session }).code, 'session_expired');
-  world.allowPairing('P1');
-  const { token } = world.pair(undefined, PINS.P1);
+  const { token } = world.signIn('P1');
   assert.equal(world.post({ action: 'day', token, session, date: '2026-12-03' }).code, 'session_expired');
   assert.equal(world.partner('day', { date: '2026-12-03' }, { session }).ok, true);
   world.cache = {};
@@ -146,72 +145,106 @@ test('people who are not active, not joined or not on the Setup tab cannot act',
   assert.equal(createWorld({ staff: STAFF.slice(1) }).tap('DEMO-01', 'in').code, 'not_active');
 });
 
-test('pairing needs a live code and the right PIN, and stores only a hash', () => {
+test('signing in takes a user and a PIN, however the user is typed, and stores only a hash', () => {
   const world = createWorld();
-  world.allowPairing();
-  const reply = world.pair('abcd-2345');
+  const reply = world.signIn('DEMO-01', PINS['DEMO-01'], ' bnb tara ');
   assert.deepEqual(Object.keys(reply).sort(), ['name', 'ok', 'role', 'token']);
   assert.deepEqual([reply.name, reply.role], ['Tara Moon', 'staff']);
   const stored = JSON.stringify(world.props);
   assert.deepEqual([stored.includes(reply.token), stored.includes(sha(reply.token))], [false, true]);
   assert.equal(world.tap('DEMO-01', 'in', { token: reply.token }).ok, true);
-  assert.equal(world.logRows()[0].action, 'paired');
+  assert.equal(world.logRows()[0].action, 'phone added');
 });
 
-test('a partner\'s code pairs a partner, with the six digit PIN', () => {
+test('a partner signs in with the six digit PIN, and staff PINs are no use to them', () => {
   const world = createWorld();
-  world.allowPairing('P2');
-  assert.equal(world.pair(undefined, PINS['DEMO-01']).code, 'wrong_pin');
-  const reply = world.pair(undefined, PINS.P2);
+  assert.equal(world.signIn('P2', PINS['DEMO-01']).code, 'wrong_sign_in');
+  const reply = world.signIn('P2');
   assert.deepEqual([reply.role, reply.name], ['partner', 'Second Partner']);
   assert.equal(world.post({ action: 'session', token: reply.token, pin: PINS.P2 }).ok, true);
 });
 
-test('a replayed, expired or made-up pairing code gives the same answer, reads no sheet and takes no lock', () => {
-  const used = createWorld();
-  used.allowPairing();
-  assert.equal(used.pair().ok, true);
-  const expired = createWorld();
-  expired.allowPairing();
-  advance(expired, 15);
-  const made = createWorld();
-  for (const world of [used, expired, made]) {
-    const before = world.ops.length;
-    world.lockBusy = true;
-    assert.deepEqual(world.pair(), { ok: false, code: 'bad_code' });
-    assert.equal(world.ops.length, before);
+test('an unknown user and a wrong PIN look the same, and neither reads a sheet', () => {
+  const world = createWorld();
+  assert.deepEqual(world.signIn('DEMO-01', '0000'), { ok: false, code: 'wrong_sign_in' });
+  assert.deepEqual(world.signIn('DEMO-01', '4821', 'BNB-NOBODY'), { ok: false, code: 'wrong_sign_in' });
+  assert.deepEqual(world.signIn('DEMO-01', '482193'), { ok: false, code: 'wrong_sign_in' });
+  delete world.props['PIN_staff:DEMO-01'];
+  assert.deepEqual(world.signIn('DEMO-01'), { ok: false, code: 'wrong_sign_in' });
+  assert.equal(world.ops.length, 0);
+});
+
+test('a stranger guessing PINs locks new phones for an hour, never the phone the person has', () => {
+  for (const [id, wrong] of [['DEMO-01', '0000'], ['P1', '000000']]) {
+    const world = createWorld();
+    for (let time = 0; time < 4; time += 1) assert.equal(world.signIn(id, wrong).code, 'wrong_sign_in');
+    assert.equal(world.signIn(id, wrong).code, 'locked');
+    assert.equal(world.signIn(id).code, 'locked');
+    if (id === 'DEMO-01') assert.equal(world.tap(id, 'in').ok, true);
+    else assert.equal(world.login(id).ok, true);
+    advance(world, 59);
+    assert.equal(world.signIn(id).code, 'locked');
+    advance(world, 1);
+    assert.equal(world.signIn(id).ok, true);
   }
 });
 
-test('two phones using one code at once: only one is paired', () => {
+test('a locked sign-in is refused before the lock is taken', () => {
   const world = createWorld();
-  world.allowPairing();
+  for (let time = 0; time < 5; time += 1) world.signIn('DEMO-01', '0000');
+  world.lockBusy = true;
+  assert.equal(world.signIn('DEMO-01').code, 'locked');
+});
+
+test('the shop account hears of a new phone, and of guessing a few times a day at most', () => {
+  const world = createWorld();
+  world.signIn('DEMO-01');
+  assert.deepEqual([world.mails.length, world.mails[0].to], [1, OWNER]);
+  assert.match(world.mails[0].body, /BNB-TARA signed in on a new phone/);
+  for (let round = 0; round < 5; round += 1) {
+    for (let time = 0; time < 5; time += 1) world.signIn('DEMO-02', '0000');
+    advance(world, 61);
+  }
+  assert.equal(world.mails.length, 2);
+  assert.match(world.mails[1].body, /Five wrong PINs were typed for BNB-LEO from a phone that is not signed in/);
+  assert.equal(JSON.stringify(world.mails).includes(PINS['DEMO-01']), false);
+  advance(world, 60);
+  for (let time = 0; time < 5; time += 1) world.signIn('DEMO-02', '0000');
+  assert.equal(world.mails.length, 3);
+});
+
+test('a mail that cannot be sent does not stop a sign-in', () => {
+  const world = createWorld();
+  world.failures.mail = true;
+  assert.equal(world.signIn('DEMO-01').ok, true);
+});
+
+test('two sign-ins at once: the second is asked to wait', () => {
+  const world = createWorld();
   let second = null;
-  world.hooks.read = () => { world.hooks = {}; second = world.pair(); };
-  assert.equal(world.pair().ok, true);
+  world.hooks.read = () => { world.hooks = {}; second = world.signIn(); };
+  assert.equal(world.signIn().ok, true);
   assert.equal(second.code, 'busy');
   assert.equal(JSON.parse(world.props['PHONES_staff:DEMO-01']).length, 2);
 });
 
-test('a third phone is refused and the code stays usable after the phones are removed', () => {
-  for (const id of ['DEMO-01', 'P1']) {
+test('staff have two phones and partners six', () => {
+  for (const [id, most] of [['DEMO-01', 2], ['P1', 6]]) {
     const world = createWorld();
-    world.allowPairing(id);
-    assert.equal(world.pair(undefined, PINS[id]).ok, true);
-    world.allowPairing(id);
-    assert.deepEqual(world.pair(undefined, PINS[id]), { ok: false, code: 'too_many_phones' });
-    world.props['PHONES_' + (id === 'P1' ? 'partner:P1' : 'staff:DEMO-01')] = '[]';
-    assert.equal(world.pair(undefined, PINS[id]).ok, true);
+    for (let phone = 1; phone < most; phone += 1) assert.equal(world.signIn(id).ok, true);
+    assert.deepEqual(world.signIn(id), { ok: false, code: 'too_many_phones' });
   }
 });
 
-test('someone who left, or was taken off the list, cannot pair', () => {
-  const left = createWorld({ staff: staffWith([{ status: 'Left' }]) });
-  left.allowPairing();
-  assert.equal(left.pair().code, 'not_active');
-  const removed = createWorld({ props: { PARTNERS: '' } });
-  removed.allowPairing('P1');
-  assert.equal(removed.pair(undefined, PINS.P1).code, 'not_active');
+test('a user name shared by mistake belongs to nobody', () => {
+  const world = createWorld();
+  world.props['USER_staff:DEMO-02'] = 'BNB-TARA';
+  assert.equal(world.signIn('DEMO-01').code, 'wrong_sign_in');
+});
+
+test('someone who left, or was taken off the list, cannot sign in', () => {
+  assert.equal(createWorld({ staff: staffWith([{ status: 'Left' }]) }).signIn().code, 'not_active');
+  assert.equal(createWorld({ props: { PARTNERS: '' } }).signIn('P1').code, 'not_active');
 });
 
 test('staff: five wrong PINs lock the name for fifteen minutes, right PIN or not', () => {
@@ -233,7 +266,7 @@ test('partner: five wrong PINs lock for thirty minutes and tell the shop account
   const world = createWorld();
   for (let tries = 0; tries < 4; tries += 1) assert.equal(world.login('P1', '000000').code, 'wrong_pin');
   assert.deepEqual(world.login('P1', '000000'), { ok: false, code: 'locked', untilText: '12:22 pm' });
-  assert.deepEqual(world.mails.map((mail) => [mail.to, mail.subject]), [[OWNER, 'Partner PIN locked']]);
+  assert.deepEqual(world.mails.map((mail) => [mail.to, mail.subject]), [[OWNER, 'PIN locked']]);
   assert.match(world.mails[0].body, /P1/);
   assert.doesNotMatch(world.mails[0].body, /000000|482193/);
   advance(world, 29.9);
@@ -286,10 +319,9 @@ test('losing the cache half way keeps the count, and a right PIN forgets it ever
   assert.equal(world.tap('DEMO-01', 'in', { pin: '0000' }).triesLeft, 4);
 });
 
-test('wrong PINs while pairing, tapping, asking and cancelling all count together', () => {
+test('wrong PINs while tapping, asking and cancelling all count together', () => {
   const world = createWorld();
-  world.allowPairing();
-  world.pair(undefined, '0000');
+  world.tap('DEMO-01', 'out', { pin: '0000' });
   world.tap('DEMO-01', 'in', { pin: '0000' });
   world.post({ action: 'request', token: TOKENS['DEMO-01'], pin: '0000', kind: 'half', from: '2026-12-10' });
   world.post({ action: 'cancel', token: TOKENS['DEMO-01'], pin: '0000', request: 'ABCD2345' });
@@ -338,8 +370,6 @@ test('a locked name is refused before the lock is taken or any sheet is read', (
   world.lockBusy = true;
   world.books = {};
   assert.equal(world.tap('DEMO-01', 'in').code, 'locked');
-  world.allowPairing('DEMO-01');
-  assert.equal(world.pair().code, 'locked');
 });
 
 test('a phone cut off while its call waits its turn does nothing', () => {

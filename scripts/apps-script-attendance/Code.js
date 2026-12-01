@@ -3,8 +3,8 @@
  *
  * A phone sends JSON as text/plain, so the browser sends no preflight, and
  * reads JSON back. Anyone on the internet can call doPost: nothing is read
- * from a sheet until a phone's token or a live pairing code is recognised, and
- * every action says which role may use it and what it must prove. Setting up
+ * from a sheet until a phone's token or a person's PIN is recognised, and every
+ * action says which role may use it and what it must prove. Setting up
  * and undoing: README.md.
  */
 const LIVENESS_TEXT = 'Staff check-in is running.';
@@ -14,7 +14,7 @@ const PROOF_NONE = 'none';
 const PROOF_PIN = 'pin';
 const PROOF_SESSION = 'session';
 const ACTION_LOCKED = 'locked';
-const ACTION_PAIRED = 'paired';
+const ACTION_PHONE = 'phone added';
 const NOTE_LOCKED = 'Five wrong PINs';
 
 /**
@@ -60,7 +60,7 @@ function answer_(event) {
   try {
     const parsed = parseInput_(event && event.postData);
     if (!parsed.request) return refuse_(parsed.code);
-    return parsed.request.action === 'pair' ? pair_(parsed.request) : dispatch_(parsed.request);
+    return parsed.request.action === 'signIn' ? signIn_(parsed.request) : dispatch_(parsed.request);
   } catch (error) {
     return refuse_('sheet_problem', { message: tellable_(error) });
   }
@@ -89,19 +89,18 @@ function accessRules_() {
     ['approve', rule(change, approve_)],
     ['decline', rule(change, decline_)],
     ['mark', rule(change, mark_)],
-    ['issuePairing', rule(change, issuePairing_)],
     ['revokePhones', rule(change, revokePhones_)],
     ['resetPin', rule(change, resetPin_)],
   ]);
 }
 
-/** @return {Object} The answer to any action but pairing. */
+/** @return {Object} The answer to any action but signing in. */
 function dispatch_(request) {
   const caller = callerOfToken_(request.token);
   if (!caller) return refuse_('not_paired');
   const rule = accessRules_().get(request.action);
   if (!rule || (rule.role !== ROLE_ANY && rule.role !== caller.role)) return refuse_('not_allowed');
-  const lockedOut = rule.proof === PROOF_PIN ? lockedOut_(caller) : null;
+  const lockedOut = rule.proof === PROOF_PIN ? lockedOut_(caller, phoneDoor_(caller)) : null;
   if (lockedOut) return lockedOut;
   if (!rule.isChange) return admit_(rule, request, caller);
   return withLock_(function () {
@@ -111,8 +110,8 @@ function dispatch_(request) {
 }
 
 /** @return {?Object} A refusal for a locked name, found without any lock or sheet. */
-function lockedOut_(caller) {
-  const state = lockState_(readAttempts_(caller), now_().getTime());
+function lockedOut_(caller, door) {
+  const state = lockState_(readAttempts_(caller, door), now_().getTime());
   return state.locked ? lockedRefusal_(state.lockedUntil) : null;
 }
 
@@ -124,7 +123,7 @@ function admit_(rule, request, caller) {
   }
   const person = personOf_(caller, batch);
   if (!person || !canAct_(person, batch)) return refuse_('not_active');
-  const refusal = rule.proof === PROOF_PIN ? checkPin_(person, request.pin, batch) : null;
+  const refusal = rule.proof === PROOF_PIN ? checkPin_(person, request.pin, batch, phoneDoor_(person)) : null;
   return refusal || rule.run(request, person, batch);
 }
 
@@ -140,55 +139,70 @@ function canAct_(person, batch) {
   return person.role === ROLE_PARTNER || hasJoined_(person.joined, batch.today.dateKey);
 }
 
-/** Pairs a phone with the person a one-time code was issued for. */
-function pair_(request) {
-  // Outside the lock first, so guessing codes cannot hold up real taps.
-  const early = callerOfCode_(request.code, now_().getTime());
-  if (!early) return refuse_('bad_code');
-  const lockedOut = lockedOut_(early);
+/**
+ * Signs a person in on a new phone. Nothing is read from the attendance sheet
+ * until the PIN is right, and an unknown user looks the same as a wrong PIN.
+ */
+function signIn_(request) {
+  const caller = callerOfUser_(request.user);
+  if (!caller) return refuse_('wrong_sign_in');
+  const lockedOut = lockedOut_(caller, signInDoor_());
   if (lockedOut) return lockedOut;
   return withLock_(function () {
     const batch = newBatch_();
-    const caller = callerOfCode_(request.code, batch.nowMs);
-    if (!caller) return refuse_('bad_code');
+    const refusal = checkPin_(Object.assign({ name: '' }, caller), request.pin, batch, signInDoor_());
+    if (refusal) return refusal.code === 'locked' ? refusal : refuse_('wrong_sign_in');
     const person = personOf_(caller, batch);
-    if (!person) return refuse_('not_active');
-    const refusal = checkPin_(person, request.pin, batch);
-    if (refusal) return refusal;
-    const phones = phonesOf_(caller);
-    if (phones.length >= MAX_PHONES) return refuse_('too_many_phones');
-    const token = randomHex_();
-    deleteProperty_(PREFIX_PAIRING + keyOf_(caller));
-    writeProperty_(PREFIX_PHONES + keyOf_(caller), JSON.stringify(phones.concat(digestHex_(token))));
-    tryToLog_(batch, person, ACTION_PAIRED, { note: 'Phone ' + (phones.length + 1) + ' of ' + MAX_PHONES });
-    return { ok: true, token: token, role: caller.role, name: person.name };
+    return person ? addPhone_(caller, person, batch) : refuse_('not_active');
   });
 }
 
+/** @return {Object} The token of a new phone, or why there is none. */
+function addPhone_(caller, person, batch) {
+  const phones = phonesOf_(caller);
+  const most = MAX_PHONES.get(caller.role);
+  if (phones.length >= most) return refuse_('too_many_phones');
+  const token = randomHex_();
+  writeProperty_(PREFIX_PHONES + keyOf_(caller), JSON.stringify(phones.concat(digestHex_(token))));
+  const note = 'Phone ' + (phones.length + 1) + ' of ' + most;
+  tryToLog_(batch, person, ACTION_PHONE, { note: note });
+  tryToMail_('New phone signed in', userOf_(person) + ' signed in on a new phone at ' + batch.today.timestamp + '. ' + note +
+    '. If nobody meant to, remove their phones and give them a new PIN.');
+  return { ok: true, token: token, role: caller.role, name: person.name };
+}
+
 /** @return {?Object} Null when the PIN is right, otherwise a refusal. */
-function checkPin_(person, pin, batch) {
-  const attempts = readAttempts_(person);
+function checkPin_(person, pin, batch, door) {
+  const attempts = readAttempts_(person, door);
   const state = lockState_(attempts, batch.nowMs);
   if (state.locked) return lockedRefusal_(state.lockedUntil);
   if (!hasPin_(person)) return refuse_('no_pin');
   if (verifyPin_(pin, readProperty_(PREFIX_PIN + keyOf_(person)), digestHex_)) {
-    if (attempts.fails > 0) clearAttempts_(person);
+    if (attempts.fails > 0) clearAttempts_(person, door);
     return null;
   }
-  const next = registerFailure_(attempts, batch.nowMs, LOCK_MS.get(person.role));
-  writeAttempts_(person, next);
+  const next = registerFailure_(attempts, batch.nowMs, door.lockMs);
+  writeAttempts_(person, door, next);
   const nextState = lockState_(next, batch.nowMs);
   if (!nextState.locked) return refuse_('wrong_pin', { triesLeft: nextState.triesLeft });
   tryToLog_(batch, person, ACTION_LOCKED, { note: NOTE_LOCKED });
-  if (person.role === ROLE_PARTNER) warnOfPartnerLock_(person, batch);
+  const isStranger = door.prefix === PREFIX_SIGN_IN_TRIES;
+  if (isStranger || person.role === ROLE_PARTNER) warnOfLock_(person, batch, isStranger);
   return lockedRefusal_(nextState.lockedUntil);
 }
 
-/** Tells the shop account that someone is guessing a partner's PIN. */
-function warnOfPartnerLock_(person, batch) {
+/** Tells the shop account that someone is guessing a PIN, a few times a day at most. */
+function warnOfLock_(person, batch, isStranger) {
+  if (!isWarningDue_(person)) return;
+  const place = isStranger ? ' from a phone that is not signed in' : ' on their own phone';
+  tryToMail_('PIN locked', 'Five wrong PINs were typed for ' + userOf_(person) + place + ' at ' + batch.today.timestamp +
+    '. If that was not them, give them a new PIN.');
+}
+
+/** Sends the shop account a message whose failure must not undo anything. */
+function tryToMail_(subject, body) {
   try {
-    mailShop_('Partner PIN locked', 'Five wrong PINs were typed for partner ' + person.id + ' at ' +
-      batch.today.timestamp + '. If that was not the partner, run revokePartnerPhones for them.');
+    mailShop_(subject, body);
   } catch (error) {
     noteFailure_(error);
   }
