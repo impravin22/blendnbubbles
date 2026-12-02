@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import './site.css';
 import { MOVED_PATHS } from '../storesData';
@@ -18,11 +18,15 @@ import Stores from './Stores';
 import Story from './Story';
 import usePageTransition from './usePageTransition';
 
+// Only the people who work here need it, so nobody else downloads it.
+const StaffPage = lazy(() => import('./staff/StaffPage'));
+
 /** Every public page, inside the shared header and footer. */
 function SiteRoutes() {
   const { location, arrivedBy } = usePageTransition();
   return (
     <Routes location={location}>
+      <Route path="/staff" element={<Suspense fallback={<p className="loading" role="status">Loading</p>}><StaffPage /></Suspense>} />
       <Route element={<SiteLayout arrivedBy={arrivedBy} />}>
         <Route path="/" element={<Home />} />
         <Route path="/menu" element={<Menu />} />
