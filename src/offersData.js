@@ -51,7 +51,7 @@ export const PLATFORM_OFFERS = Object.freeze([
     offers: [
       { id: 'z-everyone', headline: '30% off', cap: 'up to ₹75', terms: 'Everyone, from ₹159, excludes MRP items' },
       { id: 'z-first-order', headline: '40% off', cap: 'up to ₹80', terms: 'Your first order, from ₹149, excludes MRP items' },
-      { id: 'z-free-nachos', headline: 'Free Loaded Nachos', terms: 'Any order above ₹349' },
+      { id: 'z-free-fries', headline: 'Free Fries', terms: 'Any order above ₹349' },
     ],
   },
   {

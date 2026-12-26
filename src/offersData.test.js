@@ -47,7 +47,7 @@ describe('the Zomato line-up as read from the partner dashboard on 26 December 2
     expect(zomato.offers.map(({ headline, cap, terms }) => [headline, cap, terms])).toEqual([
       ['30% off', 'up to ₹75', 'Everyone, from ₹159, excludes MRP items'],
       ['40% off', 'up to ₹80', 'Your first order, from ₹149, excludes MRP items'],
-      ['Free Loaded Nachos', undefined, 'Any order above ₹349'],
+      ['Free Fries', undefined, 'Any order above ₹349'],
     ]);
   });
 
