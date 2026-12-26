@@ -1,8 +1,7 @@
 import {
-  BOGO_FRUIT_TEAS, COMBOS, COMBOS_CHECKED_ON, ORDER_APPS, ORDER_LINKS, PLATFORM_OFFERS, appLink,
+  COMBOS, COMBOS_CHECKED_ON, ORDER_APPS, ORDER_LINKS, PLATFORM_OFFERS, appLink,
 } from './offersData';
 import { longDate } from './longDate';
-import { MENU } from './menuData';
 
 const zomato = PLATFORM_OFFERS.find((p) => p.id === 'zomato');
 const swiggy = PLATFORM_OFFERS.find((p) => p.id === 'swiggy');
@@ -42,13 +41,13 @@ describe('offersData', () => {
   });
 });
 
-describe('the Zomato line-up as read from the partner dashboard on 30 November 2026', () => {
+describe('the Zomato line-up as read from the partner dashboard on 26 December 2026', () => {
   it('runs these three offers', () => {
-    expect(zomato.checkedOn).toBe('2026-11-30');
+    expect(zomato.checkedOn).toBe('2026-12-26');
     expect(zomato.offers.map(({ headline, cap, terms }) => [headline, cap, terms])).toEqual([
       ['30% off', 'up to ₹75', 'Everyone, from ₹159, excludes MRP items'],
       ['40% off', 'up to ₹80', 'Your first order, from ₹149, excludes MRP items'],
-      ['Free Loaded Nachos', undefined, 'Any order above ₹249'],
+      ['Free Loaded Nachos', undefined, 'Any order above ₹349'],
     ]);
   });
 
@@ -57,28 +56,25 @@ describe('the Zomato line-up as read from the partner dashboard on 30 November 2
   });
 });
 
-describe('the Swiggy line-up as read from the partner portal on 30 November 2026', () => {
-  it('runs these four codes', () => {
-    expect(swiggy.checkedOn).toBe('2026-11-30');
+describe('the Swiggy line-up as read from the partner portal on 26 December 2026', () => {
+  it('runs these three codes', () => {
+    expect(swiggy.checkedOn).toBe('2026-12-26');
     expect(swiggy.offers.map(({ code, headline, cap, terms }) => [code, headline, cap, terms])).toEqual([
-      ['BUY1GET1', 'Buy 1 Get 1', undefined, 'All seven fruit teas'],
-      ['TRYNEW', '30% off', 'up to ₹75', 'New to us, from ₹179'],
-      ['SWIGGYIT', '15% off', 'up to ₹45', 'Ordering again, from ₹179'],
-      ['MISSEDYOU', '15% off', 'up to ₹45', 'Been a while, from ₹179'],
+      ['FLATDEAL', 'Flat ₹50 off', undefined, 'Everyone, above ₹499'],
+      ['TRYNEW', '25% off', 'up to ₹65', 'New to us, from ₹179'],
+      ['MISSEDYOU', '15% off', 'up to ₹45', 'Been a while, from ₹179, starting 27 December'],
     ]);
   });
 
-  it('carries TRYNEW at 30% capped at ₹75, cut from 50% on 16 September', () => {
+  it('carries TRYNEW at 25% capped at ₹65, cut from 30% on 26 December', () => {
     // The 50% version spent ₹2,897 over three months for 29 first orders and
-    // zero repeats. If anyone restores it, this test is the tripwire.
-    expect(swiggy.offers.find((o) => o.id === 's-trynew')).toMatchObject({ headline: '30% off', cap: 'up to ₹75' });
+    // zero repeats. If anyone restores a richer first-order deal, this test
+    // is the tripwire.
+    expect(swiggy.offers.find((o) => o.id === 's-trynew')).toMatchObject({ headline: '25% off', cap: 'up to ₹65' });
   });
 
-  it('names seven fruit teas in the Buy 1 Get 1, all of them on the menu', () => {
-    const fruitTeas = MENU.find((c) => c.id === 'fruit-tea').items.map((i) => i.name);
-    expect(new Set(BOGO_FRUIT_TEAS).size).toBe(7);
-    BOGO_FRUIT_TEAS.forEach((tea) => expect(fruitTeas).toContain(tea));
-    expect(swiggy.offers[0]).toMatchObject({ code: 'BUY1GET1', items: BOGO_FRUIT_TEAS });
+  it('no longer lists BUY1GET1 or SWIGGYIT, which are not active', () => {
+    expect(JSON.stringify(swiggy.offers)).not.toMatch(/BUY1GET1|SWIGGYIT|Buy 1 Get 1/i);
   });
 });
 

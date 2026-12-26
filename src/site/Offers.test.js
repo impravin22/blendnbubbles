@@ -49,13 +49,13 @@ test('copying the same code twice is announced twice', async () => {
 test('shows the code again when copying is blocked', async () => {
   withClipboard(jest.fn().mockRejectedValue(new Error('denied')));
   renderRoute('/offers');
-  userEvent.click(screen.getByRole('button', { name: 'Copy code BUY1GET1' }));
-  expect(await screen.findByText('Could not copy. The code is BUY1GET1.')).toBeInTheDocument();
+  userEvent.click(screen.getByRole('button', { name: 'Copy code FLATDEAL' }));
+  expect(await screen.findByText('Could not copy. The code is FLATDEAL.')).toBeInTheDocument();
 });
 
 test('says when each list was last checked', () => {
   renderRoute('/offers');
-  expect(screen.getByText(/Zomato offers checked on 30 November 2026\. Swiggy offers checked on 30 November 2026\. Combos checked on 30 November 2026\./)).toBeInTheDocument();
+  expect(screen.getByText(/Zomato offers checked on 26 December 2026\. Swiggy offers checked on 26 December 2026\. Combos checked on 30 November 2026\./)).toBeInTheDocument();
 });
 
 test('prices the combos', () => {
