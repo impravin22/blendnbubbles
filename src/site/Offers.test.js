@@ -55,7 +55,7 @@ test('shows the code again when copying is blocked', async () => {
 
 test('says when each list was last checked', () => {
   renderRoute('/offers');
-  expect(screen.getByText(/Zomato offers checked on 26 December 2026\. Swiggy offers checked on 26 December 2026\. Combos checked on 30 November 2026\./)).toBeInTheDocument();
+  expect(screen.getByText(/Zomato offers checked on 1 January 2027\. Swiggy offers checked on 1 January 2027\. Combos checked on 30 November 2026\./)).toBeInTheDocument();
 });
 
 test('prices the combos', () => {

@@ -41,24 +41,28 @@ describe('offersData', () => {
   });
 });
 
-describe('the Zomato line-up as read from the partner dashboard on 26 December 2026', () => {
+describe('the Zomato line-up as read from the partner dashboard on 1 January 2027', () => {
   it('runs these three offers', () => {
-    expect(zomato.checkedOn).toBe('2026-12-26');
+    expect(zomato.checkedOn).toBe('2027-01-01');
     expect(zomato.offers.map(({ headline, cap, terms }) => [headline, cap, terms])).toEqual([
       ['30% off', 'up to ₹75', 'Everyone, from ₹159, excludes MRP items'],
       ['40% off', 'up to ₹80', 'Your first order, from ₹149, excludes MRP items'],
-      ['Free Fries', undefined, 'Any order above ₹349'],
+      ['Free Pudding', undefined, 'Any order above ₹299'],
     ]);
   });
 
   it('no longer lists the passionfruit discount, which ended on 16 October', () => {
     expect(JSON.stringify(PLATFORM_OFFERS)).not.toMatch(/passionfruit|16 october/i);
   });
+
+  it('no longer lists Free Fries, which Free Pudding replaced', () => {
+    expect(JSON.stringify(zomato.offers)).not.toMatch(/Free Fries|z-free-fries/i);
+  });
 });
 
-describe('the Swiggy line-up as read from the partner portal on 26 December 2026', () => {
+describe('the Swiggy line-up as read from the partner portal on 1 January 2027', () => {
   it('runs these three codes', () => {
-    expect(swiggy.checkedOn).toBe('2026-12-26');
+    expect(swiggy.checkedOn).toBe('2027-01-01');
     expect(swiggy.offers.map(({ code, headline, cap, terms }) => [code, headline, cap, terms])).toEqual([
       ['FLATDEAL', 'Flat ₹50 off', undefined, 'Everyone, above ₹499'],
       ['TRYNEW', '25% off', 'up to ₹65', 'New to us, from ₹179'],

@@ -47,11 +47,11 @@ export const PLATFORM_OFFERS = Object.freeze([
     name: 'Zomato',
     note: 'Applied at checkout, no code needed',
     link: ORDER_LINKS.zomato,
-    checkedOn: '2026-12-26',
+    checkedOn: '2027-01-01',
     offers: [
       { id: 'z-everyone', headline: '30% off', cap: 'up to ₹75', terms: 'Everyone, from ₹159, excludes MRP items' },
       { id: 'z-first-order', headline: '40% off', cap: 'up to ₹80', terms: 'Your first order, from ₹149, excludes MRP items' },
-      { id: 'z-free-fries', headline: 'Free Fries', terms: 'Any order above ₹349' },
+      { id: 'z-free-pudding', headline: 'Free Pudding', terms: 'Any order above ₹299' },
     ],
   },
   {
@@ -59,7 +59,7 @@ export const PLATFORM_OFFERS = Object.freeze([
     name: 'Swiggy',
     note: 'Copy a code, paste it at checkout',
     link: ORDER_LINKS.swiggy,
-    checkedOn: '2026-12-26',
+    checkedOn: '2027-01-01',
     offers: [
       { id: 's-flatdeal', headline: 'Flat ₹50 off', terms: 'Everyone, above ₹499', code: 'FLATDEAL' },
       { id: 's-trynew', headline: '25% off', cap: 'up to ₹65', terms: 'New to us, from ₹179', code: 'TRYNEW' },
