@@ -41,30 +41,17 @@ export function appLink(app, userAgent) {
   return app.id === 'ownly' && /android/i.test(userAgent) ? ORDER_LINKS.ownlyAndroid : app.link;
 }
 
-// The seven Fruit Teas exactly as Swiggy's item picker lists them. Kept here
-// rather than derived from menuData so the offer stays truthful even if the
-// menu is reorganised.
-export const BOGO_FRUIT_TEAS = Object.freeze([
-  'Taiwan Pink Guava Splash',
-  'Raw Mango Mist Pop',
-  'Tropical Pineapple Pop',
-  'Passion Fruit Rush',
-  'Orange Ginger Spark',
-  'Mango Jade Splash',
-  'Kiwi Island Tea',
-]);
-
 export const PLATFORM_OFFERS = Object.freeze([
   {
     id: 'zomato',
     name: 'Zomato',
     note: 'Applied at checkout, no code needed',
     link: ORDER_LINKS.zomato,
-    checkedOn: '2026-11-30',
+    checkedOn: '2027-01-01',
     offers: [
       { id: 'z-everyone', headline: '30% off', cap: 'up to ₹75', terms: 'Everyone, from ₹159, excludes MRP items' },
       { id: 'z-first-order', headline: '40% off', cap: 'up to ₹80', terms: 'Your first order, from ₹149, excludes MRP items' },
-      { id: 'z-free-nachos', headline: 'Free Loaded Nachos', terms: 'Any order above ₹249' },
+      { id: 'z-free-pudding', headline: 'Free Pudding', terms: 'Any order above ₹299' },
     ],
   },
   {
@@ -72,12 +59,11 @@ export const PLATFORM_OFFERS = Object.freeze([
     name: 'Swiggy',
     note: 'Copy a code, paste it at checkout',
     link: ORDER_LINKS.swiggy,
-    checkedOn: '2026-11-30',
+    checkedOn: '2027-01-01',
     offers: [
-      { id: 's-b1g1', headline: 'Buy 1 Get 1', terms: 'All seven fruit teas', code: 'BUY1GET1', items: BOGO_FRUIT_TEAS },
-      { id: 's-trynew', headline: '30% off', cap: 'up to ₹75', terms: 'New to us, from ₹179', code: 'TRYNEW' },
-      { id: 's-swiggyit', headline: '15% off', cap: 'up to ₹45', terms: 'Ordering again, from ₹179', code: 'SWIGGYIT' },
-      { id: 's-missedyou', headline: '15% off', cap: 'up to ₹45', terms: 'Been a while, from ₹179', code: 'MISSEDYOU' },
+      { id: 's-flatdeal', headline: 'Flat ₹50 off', terms: 'Everyone, above ₹499', code: 'FLATDEAL' },
+      { id: 's-trynew', headline: '25% off', cap: 'up to ₹65', terms: 'New to us, from ₹179', code: 'TRYNEW' },
+      { id: 's-missedyou', headline: '15% off', cap: 'up to ₹45', terms: 'Been a while, from ₹179, starting 27 December', code: 'MISSEDYOU' },
     ],
   },
 ]);
